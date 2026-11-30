@@ -309,6 +309,9 @@ export default function MembershipPage() {
             <InvitationForm />
           </div>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+            <Link href="/membership/request" className={cn(cta, "bg-white text-pran-forest hover:bg-pran-cream")}>
+              Request membership
+            </Link>
             <a href={invite} target="_blank" rel="noopener noreferrer" className={cn(cta, "border border-white/60 text-white hover:bg-white/10")}>
               Or message us on WhatsApp
             </a>
