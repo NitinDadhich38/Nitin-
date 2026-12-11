@@ -67,3 +67,9 @@ New folder/
 
 # Membership local preview data (never committed)
 .local-membership/
+
+# membership-app build output and deps
+membership-app/node_modules/
+membership-app/.next/
+membership-app/out/
+membership-app/php/mail-config.php
