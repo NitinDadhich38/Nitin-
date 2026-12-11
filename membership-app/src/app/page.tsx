@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { ConfigNotice, ErrorNotice } from "@/components/ui";
 import { isConfigured } from "@/lib/config";
+import { DEMO_MODE } from "@/lib/data";
 import { myMember, myStaff } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
 
@@ -12,6 +13,10 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (DEMO_MODE) {
+      window.location.replace("/account/");
+      return;
+    }
     if (!isConfigured()) return;
     (async () => {
       try {

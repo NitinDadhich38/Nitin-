@@ -5,12 +5,29 @@ import { useState } from "react";
 
 import { ConfigNotice } from "@/components/ui";
 import { isConfigured } from "@/lib/config";
-import { sendMagicLink } from "@/lib/data";
+import { DEMO_MODE, sendMagicLink } from "@/lib/data";
 
 export default function SignIn() {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
+
+  if (DEMO_MODE) {
+    return (
+      <div className="mx-auto max-w-[62ch] px-5 py-16">
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
+          <p className="font-medium">Demo: there is no sign-in.</p>
+          <p className="mt-1">
+            The demo opens the sample member directly. Use the buttons at the top of the page to switch between the
+            member and admin views. Real sign-in sends a single-use email link and needs the database.
+          </p>
+        </div>
+        <a href="/account/" className="mt-4 inline-flex h-10 items-center rounded-lg bg-forest px-4 text-[13.5px] font-medium text-white">
+          Open the member view
+        </a>
+      </div>
+    );
+  }
 
   if (!isConfigured()) return <ConfigNotice />;
 

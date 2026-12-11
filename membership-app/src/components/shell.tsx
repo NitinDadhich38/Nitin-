@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { DemoBar } from "@/components/demo-bar";
 import { signOut } from "@/lib/data";
 import { no as pad } from "@/lib/format";
 import { canOpen, STAGE_META, STAGES, statusOf, type Approval, type Stage, type Submission } from "@/lib/gate";
@@ -28,6 +29,7 @@ export function MemberShell({
   const path = usePathname();
   return (
     <div className="min-h-screen">
+      <DemoBar />
       <header className="border-b border-forest/15 bg-white">
         <div className="mx-auto flex max-w-content items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-baseline gap-3">
@@ -138,6 +140,7 @@ export function AdminShell({ name, children }: { name: string; children: React.R
   ];
   return (
     <div className="min-h-screen">
+      <DemoBar />
       <header className="border-b border-forest/15 bg-forest text-white">
         <div className="mx-auto flex max-w-content items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-baseline gap-3">

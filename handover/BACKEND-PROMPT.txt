@@ -1,0 +1,386 @@
+You are building the backend for PRAN Membership, a private membership product for a small cohort of
+five members in India. The front end already exists as a static app and you are not to change it. Your
+job is the Supabase project behind it: schema, policies, functions, triggers, storage, auth, seed data.
+
+Read this whole brief before writing any SQL. Everything you need is here; where something is not
+here, ask rather than invent, because invented data in this product is a compliance problem, not a
+cosmetic one.
+
+======================================================================
+1. WHAT THE PRODUCT IS, IN FIVE RULES
+======================================================================
+
+Five rules constrain every table and every policy. If a design decision would break one, the design is
+wrong, whatever it buys.
+
+RULE 1. Nothing is retired when a member joins.
+Retirement is one event, once a year, in March, for the whole cohort. There is no "retire" action on a
+member. A retirement row belongs to a pool, never to a member. The word "retired" may only be rendered
+from a retirement record that has a registry ID and a date. Before that, the interface says "your
+credits needed" and "joins the pool". Do not add a per-member retirement table.
+
+RULE 2. Payment is manual, and the database only records it.
+No checkout, no card form, no subscription, no gateway, no webhook. A payment is a row entered by staff
+after reading a bank statement. Payment rows are append-only for everyone, including staff: a mistake
+is corrected by a reversing row with a reason, never by an update.
+
+RULE 3. One member can never see another.
+Every member-owned table carries member_id. Row-level security is on for every table. The browser holds
+only the anon key; the service role key is never in a browser. This is the rule with the worst
+consequence if broken, so it is tested by attempting it, not by reading the policy.
+
+RULE 4. Nothing invented, and nothing claimed before it is true.
+No member counts, no partner names, no verifier, no review, no certificate, no serial, no price that
+Nitin has not set. The certificate generator may only read from retirement and allocation rows. The
+phrase "not yet independently reviewed" is a stored method attribute, not a sentence someone can delete.
+
+RULE 5. The system is the record, not the work.
+Every ledger line can be opened to show who entered it, from what, on what date. Every manual step has a
+person's name on it.
+
+======================================================================
+2. THE STAGE MODEL AND THE APPROVAL GATE (the centre of the build)
+======================================================================
+
+A member moves through exactly four stages, in this order:
+
+  1. intake       - the member tells us about their year
+  2. documents    - the member supplies what was asked for
+  3. footprint    - PRAN publishes a Ledger; the member confirms assumptions
+  4. certificate  - PRAN issues a certificate after the March retirement
+
+A stage opens ONLY when two things are both true:
+  (a) the member has submitted that stage, and
+  (b) a person with a staff row has approved it.
+
+There is no other path. A member cannot move their own stage. A stage cannot be skipped. A member
+cannot submit a stage that is not the one currently open. An approval cannot be inserted by anyone who
+is not staff. These are enforced in the database, not in the app, because the app is a static bundle
+that anyone can edit in their browser.
+
+Implement it as:
+  - member.stage, a text column with a check constraint over the four values, default 'intake';
+  - stage_submission, one row per member per stage, with a unique constraint on (member_id, stage);
+  - stage_approval, one row per transition, with a unique constraint on (member_id, to_stage);
+  - a BEFORE UPDATE trigger on member that refuses any change to stage unless a matching
+    stage_approval row exists, the transition is exactly one step forward, and the member had submitted
+    the stage they were in;
+  - a BEFORE INSERT trigger on stage_approval that refuses the insert unless is_staff();
+  - a BEFORE INSERT trigger on stage_submission that refuses a stage that is not the member's current
+    stage;
+  - approve_stage(p_member uuid, p_to text, p_note text), SECURITY DEFINER, which checks is_staff(),
+    locks the member row, inserts the approval, moves the stage, writes a timeline event and an audit
+    row, all in one transaction. Grant execute to authenticated only.
+
+The stage gate is the one rule that must survive any rewrite. If you change anything about the model,
+this behaviour must still hold.
+
+======================================================================
+3. THE TABLES
+======================================================================
+
+Names and columns are exact; the front end already reads these names. All ids are uuid primary keys
+with gen_random_uuid(). All timestamps are timestamptz.
+
+IDENTITY AND MONEY
+
+staff
+  id, user_id -> auth.users(id), name text, role text check in ('owner','staff'),
+  whatsapp text, email text unique, active boolean default true, created_at
+
+member
+  id, member_no integer unique default nextval('member_no_seq') (create the sequence and own it),
+  user_id -> auth.users(id) null, full_name, email unique, phone, city,
+  plan_code text check in ('one','two'), status text default 'open',
+  stage text default 'intake' check in the four stages,
+  joined_on date default current_date, fy_pool text,
+  manager_id -> staff(id) not null, backup_manager_id -> staff(id) null,
+  recognition text default 'private' check in ('private','public'), recognition_changed_at,
+  card_state text default 'not_ordered' check in ('not_ordered','engraved','dispatched','delivered'),
+  created_at
+
+member_delegate            (a PA or family office: a guest with a key, never a second member)
+  id, member_id -> member, user_id -> auth.users, role text check in ('pa','family_office'),
+  perms jsonb default {"intake":false,"documents":false,"ledger":false,"payment":false},
+  accepted_at, revoked_at
+
+payment                    (append-only; see Rule 2)
+  id, member_id -> member, kind text check in ('joining','renewal','occasion','topup'),
+  amount_inr numeric(14,2) check > 0, received_on date, reference text not null,
+  method text check in ('neft','rtgs','upi','cheque'),
+  reserve_portion numeric(14,2), fee_portion numeric(14,2),
+  recorded_by -> staff, reverses_payment_id -> payment null, note, created_at,
+  constraint: reserve_portion + fee_portion = amount_inr
+
+member_request             (a public enquiry; an enquiry is not a member)
+  id, name, email, phone, city, plan_interest check in ('one','two','undecided'),
+  contact_pref check in ('whatsapp','call','email'), invited_by, note,
+  consent_at not null, mail_state check in ('sent','failed'),
+  decision check in ('pending','accepted','declined') default 'pending',
+  decided_by -> staff, decided_at, created_at
+
+consent
+  id, subject_type check in ('request','member','delegate'), subject_id uuid,
+  purpose, notice_version, granted_at, withdrawn_at
+
+INTAKE AND DOCUMENTS
+
+intake                     one per member per financial year
+  id, member_id -> member, fy text, status check in ('draft','submitted') default 'draft',
+  started_at, submitted_at, version int default 1, unique (member_id, fy)
+
+intake_answer              one per question
+  id, intake_id -> intake, section, question_code, prompt,
+  value_text, value_num, unit, data_class check in ('A','B','C','D'),
+  answered_by check in ('member','delegate'), answered_at, unique (intake_id, question_code)
+
+document
+  id, member_id -> member, fy, kind, label, period,
+  status check in ('requested','received','verified','rejected','not_available') default 'requested',
+  due_at date, uploaded_at, verified_at, verified_by -> staff, chases int default 0,
+  storage_path, note
+
+THE LEDGER
+
+factor_set      id, name, published_on
+factor          id, factor_set_id -> factor_set, key, name, value numeric, unit, source, edition,
+                valid_from, unique (factor_set_id, key)
+
+ledger
+  id, member_id -> member, fy, version int, status check in
+  ('draft','in_review','with_member','published','superseded') default 'draft',
+  method_version, factor_set_id -> factor_set,
+  total_tco2e numeric(12,3), margin_tco2e, credit_need_tco2e,
+  published_at, published_by -> staff, prepared_by -> staff, checked_by -> staff,
+  supersedes_id -> ledger, content_hash, limitations text[] default '{}',
+  unique (member_id, fy, version)
+
+ledger_line     one input, one factor
+  id, ledger_id -> ledger, category, label, activity_value numeric, activity_unit,
+  factor_id -> factor, factor_value numeric, factor_unit, tco2e numeric(12,3) not null,
+  data_class check in ('A','B','C','D'),
+  source_kind check in ('document','intake','manual'),
+  source_intake_answer_id -> intake_answer, source_document_id -> document, manual_note,
+  is_excluded boolean default false, entered_by -> staff, entered_on date default current_date,
+  uncertainty_pct numeric default 0,
+  CHECK: a line must have an intake answer, a document, or a manual note with entered_by.
+
+assumption      id, ledger_id -> ledger, text, consequence,
+                status check in ('open','confirmed','corrected') default 'open',
+                confirmed_at, confirmed_by text
+exclusion       id, ledger_id -> ledger, text, reason
+
+THE YEAR
+
+pool            id, fy unique, status check in ('open','locked','purchased','retired','closed'),
+                cut_off date, locked_at, locked_by -> staff,
+                total_tco2e numeric(14,3), reserve_inr numeric(14,2)
+pool_member     id, pool_id -> pool, member_id -> member, ledger_id -> ledger (a pointer, never a
+                retyped number), tco2e numeric(12,3),
+                theme check in ('removals','community','balanced') default 'balanced',
+                included_at, unique (pool_id, member_id)
+quote           id, pool_id -> pool, supplier, project, registry, registry_project_id, vintage int,
+                ccp_label boolean, rating, rating_agency, price_usd_t, volume_t,
+                gate jsonb default '{}', status check in ('offered','passed','rejected')
+purchase        id, pool_id, quote_id, contract_ref, volume_t, amount_inr, fx_rate, paid_on,
+                invoice_document_id -> document
+retirement      id, pool_id, purchase_id, registry, registry_retirement_id, retired_on date,
+                volume_t, serial_start, serial_end, evidence_document_id -> document,
+                verified_at, verified_by -> staff
+allocation      id, retirement_id -> retirement, member_id -> member, tco2e, serial_start,
+                serial_end, created_at, created_by -> staff
+certificate     id, member_id, fy, version int default 1, allocation_id -> allocation,
+                issued_at, issued_by -> staff, pdf_path, content_hash,
+                status check in ('draft','issued','reissued','revoked') default 'draft',
+                unique (member_id, fy, version)
+match_check     id, fy, member_id -> member, invoice_ok bool, registry_ok bool, allocation_ok bool,
+                verdict check in ('pass','fail') default 'fail', checked_at, checked_by, notes
+
+THE WORKING RECORD
+
+timeline_event  id, member_id -> member, at, kind, text, visible_to_member boolean default true
+pool_note       id, fy, quarter, published_at, text
+message_log     id, member_id, channel check in ('whatsapp','email','call'), body, sent_at, sent_by
+audit_log       id, at, actor -> staff, member_id -> member, action, detail, before jsonb, after jsonb
+register_entry  id, member_id, fy, published boolean default false, published_at
+
+======================================================================
+4. POLICIES: WHAT EACH MUST REFUSE
+======================================================================
+
+Turn row-level security on for every table listed. Two helper functions, both SECURITY DEFINER with a
+fixed search_path:
+
+  is_staff()        true when the signed-in user has an active staff row
+  my_member_ids()   the member ids where member.user_id = auth.uid(), union the member_id of any
+                    unrevoked delegate row for this user
+  can_write(member, perm)  true when the caller is that member, or a delegate of that member with that
+                    permission true in perms
+
+MEMBER SIDE (the signed-in member or their delegate)
+  member           select own row only. update own row, but a trigger must refuse any change to
+                   member_no, stage, status, plan_code, manager_id, fy_pool, joined_on or user_id.
+                   Recognition is the only field a member may write.
+  member_delegate  select own member's delegates; the member may insert and revoke them.
+  intake           select own; update only while status = 'draft'.
+  intake_answer    select own; update only while the intake is a draft.
+  document         select own; update allowed, but a trigger must limit a member to setting status
+                   'not_available' and must refuse any change to storage_path.
+  ledger           select own AND status in ('published','superseded') only. A draft never reaches a
+                   member. No insert, no update, ever.
+  ledger_line      select through an own published ledger. Insert refused for members.
+  assumption       select own published ledger; update status to 'confirmed' or 'corrected' only.
+  exclusion        select own ledger.
+  stage_submission select own; insert own, only for the stage the member is currently in.
+  stage_approval   select own; insert refused unless is_staff().
+  timeline_event   select own AND visible_to_member. Insert refused unless staff.
+  allocation       select own.
+  certificate      select own AND status in ('issued','reissued').
+  pool_note        select any, authenticated only.
+  pool, pool_member, quote, purchase, retirement, match_check, message_log, audit_log
+                   no access at all for members.
+  payment          no access at all for members, not even their own. Payment detail is a staff matter
+                   and a member asks their named contact.
+  member_request   insert allowed to anon and authenticated (the public form). Select and update
+                   refused unless staff.
+  register_entry   select where published = true; insert refused unless staff.
+  staff            select allowed to authenticated (a member needs to know who their named contact is);
+                   insert and update refused unless staff.
+
+STAFF SIDE
+  Staff may read every table. Staff writes go through the anon client too (there is no server), so each
+  write needs its own policy: insert and update on member, payment, document, intake, intake_answer,
+  ledger, ledger_line, factor, factor_set, assumption, exclusion, pool, pool_member, quote, purchase,
+  retirement, allocation, certificate, match_check, pool_note, message_log, register_entry,
+  timeline_event, member_request, staff. All gated by is_staff().
+
+TRIGGERS YOU MUST WRITE
+  - enforce_stage_gate on member (before update of stage), as described in section 2.
+  - guard_stage_approval_insert on stage_approval (before insert): refuse unless is_staff().
+  - guard_stage_submission on stage_submission (before insert): refuse unless the stage is the member's
+    current stage.
+  - guard_member_self_update on member (before update): a non-staff caller may change recognition only.
+  - guard_document_member_update on document (before update): a non-staff caller may set 'not_available'
+    only, and may not touch storage_path.
+  - refuse_payment_change on payment (before update or delete): always raise. Payments are append-only.
+
+======================================================================
+5. FUNCTIONS
+
+approve_stage(p_member uuid, p_to text, p_note text default null) -> void
+  SECURITY DEFINER, search_path fixed to public, execute granted to authenticated only. Checks
+  is_staff(), locks the member row FOR UPDATE, inserts the approval, updates member.stage (the trigger
+  will verify), writes a timeline_event visible to the member and an audit_log row. Raises with a clear
+  message on any refusal: 'only a staff row can approve a stage', 'no such member'.
+
+Optional but useful:
+  ledger_totals(p_ledger uuid) -> (total, margin, credit_need)
+    total = sum of tco2e for lines where is_excluded = false, rounded to 3 decimals.
+    margin = min(10% of total, half the root-sum-square of (tco2e * uncertainty_pct/100)).
+    credit_need = total + margin.
+  publish_ledger(p_ledger uuid)
+    Refuses unless every line has provenance and every assumption is not 'open'. Sets status
+    'published', published_at, published_by, and freezes the factor set. It must not add anything to the
+    pool and must not create a certificate.
+
+======================================================================
+6. STORAGE
+
+One private bucket, id 'membership', public = false. No file is ever public and no path is guessable
+from a member number.
+
+Path rule: every object path begins member/<member_id>/<filename>. A policy on storage.objects must
+allow select only when the first segment is 'member' and the second equals a member id the caller owns
+(or the caller is staff), and insert only into the caller's own member folder. Downloads are signed
+URLs with a fifteen minute life. Document upload in the app is disabled until this policy has been
+tested with two members.
+
+======================================================================
+7. AUTH SETUP
+
+- Email link sign-in only. No passwords, no SMS, no social login, no shared logins.
+- Site URL: the address the static app is served from.
+- Redirect URLs: that address plus /account/ (for example https://members.example.com/account/).
+  Without both, the sign-in link lands on nothing.
+- The admin signs in with the same email link. There is no separate admin login page; the staff row is
+  what makes someone staff.
+- Create the admin auth user in the dashboard, then insert the staff row with that user's uuid. Without
+  it, every admin screen returns nothing, by design, and looks broken.
+- One person currently holds every staff role. Record who did each step separately anyway, so the day a
+  second person arrives nothing has to be untangled.
+
+======================================================================
+8. SEED DATA (needed to see anything at all)
+
+Seed only what is needed to look at the product, and label it as sample data:
+  - one staff row: Nitin Dadhich, role owner, active;
+  - one member: "Test Member", plan 'two', fy_pool 'FY2026-27', stage 'intake', manager = the staff row;
+  - that member's intake in status 'draft' with eight to fourteen questions across Household, Travel,
+    Events, Food and Recognition, each with a data_class;
+  - three documents: two 'verified', one 'requested' with a due date;
+  - optionally one published ledger version 1 with eleven lines across Household energy, Aviation,
+    Events, Ground transport, Food and Other, totalling 214.700 tonnes, a margin of about 9.6, three
+    assumptions (two confirmed, one open) and three exclusions with reasons. If you seed this, the
+    numbers must add up exactly, because the product's whole claim is that they do.
+
+Do not seed: certificates, retirements, allocations, serials, quotes, purchases, a member count, or a
+price. None of those exist, and inventing them is the one thing this product cannot recover from.
+
+======================================================================
+9. ACCEPTANCE TESTS, before anything else is built
+
+These are the tests that matter. Run each as a signed-in member with the anon key, then as staff.
+
+As a member:
+  T1  select * from member                         -> exactly one row, their own. Never two.
+  T2  update member set stage = 'certificate'      -> refused by the trigger.
+  T3  insert into stage_approval ...               -> refused, not staff.
+  T4  insert into stage_submission (later stage)   -> refused, that step is not open.
+  T5  select * from ledger                         -> nothing, or published versions only.
+  T6  select * from payment                        -> nothing.
+  T7  select * from audit_log                      -> nothing.
+  T8  update member set recognition = 'public'     -> allowed, and nothing else on the row changes.
+  T9  update assumption set status = 'confirmed'   -> allowed for their own published ledger.
+  T10 storage: reading member/<other member id>/x  -> refused.
+
+As staff:
+  T11 approve_stage for a member who has not submitted -> refused with a clear message.
+  T12 approve_stage two stages forward                 -> refused.
+  T13 approve_stage one stage forward after submission -> succeeds, and member.stage moves by one.
+  T14 update payment set amount_inr = ...              -> refused, append-only.
+  T15 insert a ledger line with no source              -> refused by the check constraint.
+
+Every test must be attempted, not reasoned about. A policy that has not been attempted is a policy that
+has not been tested.
+
+======================================================================
+10. ORDER OF WORK
+
+1. The schema: tables, constraints, the member number sequence, the append-only payment trigger.
+2. The two helper functions, then the gate: stage_submission, stage_approval, the triggers, and
+   approve_stage. Test T2, T3, T4, T11, T12, T13 before anything else.
+3. Row-level security, table by table, with T1, T5, T6, T7, T8, T9 as you go.
+4. Storage bucket and the path policy, with T10.
+5. Auth: email link, site URL, redirect URLs, the admin user and the staff row.
+6. Seed data, only what section 8 allows.
+7. ledger_totals and publish_ledger, with T14 and T15.
+8. Report back with: what you created, the exact result of each of the fifteen tests, and anything you
+   had to decide that this brief did not cover.
+
+======================================================================
+11. WHAT NOT TO DO
+
+- Do not build new features. The front end defines what exists; the backend supports it.
+- Do not invent data, prices, member counts, certificates, serials or partners.
+- Do not add a payment gateway, a webhook, a subscription or a card form. Payment is manual by design.
+- Do not add passwords, SMS codes, social login or shared logins.
+- Do not change the stage model, the approval gate, or the wording rules: nothing is retired at
+  joining, nothing is claimed before it is true, and the product never says "carbon neutral", "net
+  zero", "founding member", "first member" or "certified".
+- Do not expose the service role key anywhere a browser can reach it.
+- Do not deploy, do not spend money, and do not point a real domain at anything.
+- Do not invite a real member. The cohort is five, and the launch gate is a business decision that has
+  not been made.
+
+If something in this brief is ambiguous, ask one question rather than choosing silently. If you must
+choose to keep moving, say what you chose and why in your report.

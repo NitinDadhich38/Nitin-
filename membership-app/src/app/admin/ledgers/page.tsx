@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 
 import { AdminShell } from "@/components/shell";
 import { ConfigNotice, ErrorNotice, Label, Notice, Panel, Pill, Stat } from "@/components/ui";
+import { demoView, setDemoView } from "@/demo/store";
 import { isConfigured } from "@/lib/config";
-import { adminLedgers, allMembers, myStaff, type AdminLedger, type MemberRow, type StaffRow } from "@/lib/data";
+import { adminLedgers, allMembers, myStaff, type AdminLedger, type MemberRow, type StaffRow , DEMO_MODE } from "@/lib/data";
 import { date, no as pad, t } from "@/lib/format";
 
 /**
@@ -25,6 +26,13 @@ export default function Ledgers() {
   const [forbidden, setForbidden] = useState(false);
 
   useEffect(() => {
+    if (DEMO_MODE && demoView() === "member") {
+      // Opening an admin address in the demo switches to the staff side rather
+      // than showing "staff only" to the person who just clicked Admin view.
+      setDemoView("staff");
+      window.location.reload();
+      return;
+    }
     if (!isConfigured()) return;
     (async () => {
       try {

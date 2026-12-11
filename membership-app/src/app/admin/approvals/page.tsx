@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 
 import { AdminShell } from "@/components/shell";
 import { ConfigNotice, ErrorNotice, Label, Notice, Panel, Pill } from "@/components/ui";
+import { demoView, setDemoView } from "@/demo/store";
 import { isConfigured } from "@/lib/config";
-import { approve, myStaff, pendingApprovals, type MemberRow, type StaffRow } from "@/lib/data";
+import { approve, myStaff, pendingApprovals, type MemberRow, type StaffRow , DEMO_MODE } from "@/lib/data";
 import { dateTime, no as pad } from "@/lib/format";
 import { STAGE_META, type Stage } from "@/lib/gate";
 

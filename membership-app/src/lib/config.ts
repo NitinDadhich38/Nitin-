@@ -19,6 +19,8 @@ export function readConfig(): PranConfig {
 }
 
 export function isConfigured(): boolean {
+  // The demo build has its data compiled in, so it is always "configured".
+  if (process.env.NEXT_PUBLIC_PRAN_DEMO === "1") return true;
   const { supabaseUrl, supabaseAnonKey } = readConfig();
   return Boolean(supabaseUrl && supabaseAnonKey);
 }

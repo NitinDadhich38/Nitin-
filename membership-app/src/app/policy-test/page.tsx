@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { ConfigNotice, Label, Panel } from "@/components/ui";
 import { isConfigured } from "@/lib/config";
-import { myMember, type MemberRow } from "@/lib/data";
+import { DEMO_MODE, myMember, type MemberRow } from "@/lib/data";
 import { STAGES, type Stage } from "@/lib/gate";
 import { supabase } from "@/lib/supabase";
 
@@ -160,6 +160,23 @@ export default function PolicyTest() {
 
     setResults(out);
     setRunning(false);
+  }
+
+  if (DEMO_MODE) {
+    return (
+      <div className="mx-auto max-w-[62ch] px-5 py-16">
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
+          <p className="font-medium">The policy test needs the real database.</p>
+          <p className="mt-1">
+            It works by attempting things a member must not be able to do and reading what the database answers. In the
+            demo there is no database, so there is nothing to refuse and the result would be meaningless.
+          </p>
+        </div>
+        <a href="/account/" className="mt-4 inline-flex h-10 items-center rounded-lg bg-forest px-4 text-[13.5px] font-medium text-white">
+          Back to the demo
+        </a>
+      </div>
+    );
   }
 
   if (!isConfigured()) return <ConfigNotice />;
