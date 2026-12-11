@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
+
 import { json, readJson } from "@/lib/membership/api";
 import * as store from "@/lib/membership/local-store";
 import { demoMode, setSessionCookie } from "@/lib/membership/session";
@@ -17,14 +19,27 @@ export async function POST(request: Request) {
   if (!body?.email) return json({ error: "An email address is required." }, 400);
 
   if (!demoMode()) {
-    return json(
-      {
-        error:
-          "Email sign-in is not connected yet in this build. The Supabase project, its keys and the magic-link template arrive on 20 December; until then the app runs in local preview.",
-        code: "supabase_not_wired",
-      },
-      503,
-    );
+    // Real sign-in: a single-use link to the address, and the same reply whether
+    // or not the address belongs to a member.
+    const supabase = createSupabaseServerClient();
+    const origin = new URL(request.url).origin;
+    const { error } = await supabase.auth.signInWithOtp({
+      email: body.email.trim(),
+      options: { emailRedirectTo: `${origin}/api/auth/callback?next=/membership/account` },
+    });
+    if (error) {
+      return json(
+        {
+          error: `The sign-in email could not be sent: ${error.message}. Nothing was changed.`,
+          code: "mail_failed",
+        },
+        502,
+      );
+    }
+    return NextResponse.json({
+      ok: true,
+      message: "If that address belongs to a member, a link is on its way. The reply is the same either way.",
+    });
   }
 
   const email = body.email.trim();

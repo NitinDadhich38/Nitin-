@@ -6,10 +6,12 @@
 
 import { redirect } from "next/navigation";
 
-import * as store from "./local-store";
+import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
+
+import * as store from "./store";
 import { currentStage, type GateResult, canOpenStage } from "./stages";
 import type { Stage } from "./types";
-import { getSession } from "./session";
+import { demoMode, getSession } from "./session";
 
 export interface MemberContext {
   member: store.Db["members"][number];
@@ -19,10 +21,39 @@ export interface MemberContext {
   status: string;
 }
 
+/** Who is signed in, in whichever backend is answering. */
+async function currentMemberId(): Promise<string | null> {
+  if (demoMode()) {
+    const session = getSession();
+    return session?.kind === "member" ? session.memberId : null;
+  }
+  const supabase = createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const member = await store.memberByUserId(user.id);
+  return member?.id ?? null;
+}
+
+async function currentStaffId(): Promise<string | null> {
+  if (demoMode()) {
+    const session = getSession();
+    return session?.kind === "staff" ? session.staffId : null;
+  }
+  const supabase = createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const staff = await store.staffByUserId(user.id);
+  return staff?.id ?? null;
+}
+
 export async function getMemberContext(): Promise<MemberContext> {
-  const session = getSession();
-  if (!session || session.kind !== "member") redirect("/membership/sign-in?next=/membership/account");
-  const member = await store.memberById(session.memberId);
+  const memberId = await currentMemberId();
+  if (!memberId) redirect("/membership/sign-in?next=/membership/account");
+  const member = await store.memberById(memberId);
   if (!member) redirect("/membership/sign-in");
   const state = await store.stageState(member.id);
   const status = await store.deriveStatus(member.id);
@@ -45,9 +76,9 @@ export interface StaffContext {
 }
 
 export async function getStaffContext(): Promise<StaffContext> {
-  const session = getSession();
-  if (!session || session.kind !== "staff") redirect("/membership/sign-in?next=/admin/board");
-  const staff = await store.staffById(session.staffId);
+  const staffId = await currentStaffId();
+  if (!staffId) redirect("/membership/sign-in?next=/admin/board");
+  const staff = await store.staffById(staffId);
   if (!staff || !staff.active) redirect("/membership/sign-in?next=/admin/board");
   return { staff };
 }

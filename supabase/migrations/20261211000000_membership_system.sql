@@ -210,6 +210,7 @@ create table if not exists intake_answer (
   intake_id uuid not null references intake(id) on delete cascade,
   section text not null,
   question_code text not null,
+  prompt text,
   value_text text,
   value_num numeric,
   unit text,

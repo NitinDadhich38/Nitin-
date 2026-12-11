@@ -9,8 +9,10 @@
 
 import { NextResponse } from "next/server";
 
-import * as store from "./local-store";
-import { getSession } from "./session";
+import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
+
+import * as store from "./store";
+import { demoMode, getSession } from "./session";
 import { currentStage, type GateResult } from "./stages";
 
 export function json(body: unknown, status = 200): NextResponse {
@@ -39,10 +41,20 @@ export interface MemberCaller {
 
 export async function memberCaller(): Promise<MemberCaller | NextResponse> {
   const session = getSession();
-  if (!session || session.kind !== "member") {
+  let memberId: string | null = null;
+  if (demoMode()) {
+    memberId = session?.kind === "member" ? session.memberId : null;
+  } else {
+    const supabase = createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) memberId = (await store.memberByUserId(user.id))?.id ?? null;
+  }
+  if (!memberId) {
     return json({ error: "Sign in to continue.", code: "not_signed_in" }, 401);
   }
-  const member = await store.memberById(session.memberId);
+  const member = await store.memberById(memberId);
   if (!member) return json({ error: "Sign in to continue.", code: "not_signed_in" }, 401);
   const state = await store.stageState(member.id);
   return { member, stage: state.stage, submissions: state.submissions, approvals: state.approvals };
@@ -50,10 +62,20 @@ export async function memberCaller(): Promise<MemberCaller | NextResponse> {
 
 export async function staffCaller(): Promise<{ staff: NonNullable<Awaited<ReturnType<typeof store.staffById>>> } | NextResponse> {
   const session = getSession();
-  if (!session || session.kind !== "staff") {
+  let staffId: string | null = null;
+  if (demoMode()) {
+    staffId = session?.kind === "staff" ? session.staffId : null;
+  } else {
+    const supabase = createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) staffId = (await store.staffByUserId(user.id))?.id ?? null;
+  }
+  if (!staffId) {
     return json({ error: "Staff sign-in required.", code: "not_signed_in" }, 401);
   }
-  const staff = await store.staffById(session.staffId);
+  const staff = await store.staffById(staffId);
   if (!staff || !staff.active) return json({ error: "Staff sign-in required.", code: "not_signed_in" }, 401);
   return { staff };
 }

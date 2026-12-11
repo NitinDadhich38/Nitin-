@@ -135,6 +135,15 @@ export async function memberByEmail(email: string): Promise<Member | null> {
   return read().members.find((m) => m.email.toLowerCase() === target) ?? null;
 }
 
+/** Only meaningful with Supabase: the local preview has no auth users. */
+export async function memberByUserId(_userId: string): Promise<Member | null> {
+  return null;
+}
+
+export async function staffByUserId(_userId: string): Promise<Staff | null> {
+  return null;
+}
+
 export async function staffList(): Promise<Staff[]> {
   return read().staff.filter((s) => s.active);
 }
