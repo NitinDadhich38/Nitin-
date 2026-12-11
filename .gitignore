@@ -64,3 +64,6 @@ fix.php
 hosteasy_deploy/
 .pran_codes.json
 New folder/
+
+# Membership local preview data (never committed)
+.local-membership/

@@ -48,7 +48,26 @@ export async function middleware(request: NextRequest) {
   const { supabaseResponse, user, supabase } = await updateSession(request);
 
   // 4. Protected route checks
-  if (pathname.startsWith("/admin")) {
+  //
+  // The membership admin console (/admin/board, /admin/members, ...) is gated
+  // by its own staff session inside each page, because the membership system
+  // has its own staff table rather than the marketplace's user_profiles role.
+  // In local preview there is no Supabase at all, so the marketplace guard is
+  // skipped for those paths and the page-level staff check is the only gate.
+  // In production (Supabase configured) both run.
+  const membershipConsole =
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/board") ||
+    pathname.startsWith("/admin/members") ||
+    pathname.startsWith("/admin/approvals") ||
+    pathname.startsWith("/admin/activity") ||
+    pathname.startsWith("/admin/documents") ||
+    pathname.startsWith("/admin/ledgers") ||
+    pathname.startsWith("/admin/pool") ||
+    pathname.startsWith("/admin/certificates") ||
+    pathname.startsWith("/admin/match");
+
+  if (pathname.startsWith("/admin") && !(membershipConsole && !supabase)) {
     if (!user) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("next", pathname);

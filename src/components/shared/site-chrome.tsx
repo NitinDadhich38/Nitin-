@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/shared/site-header";
 import { SiteFooter } from "@/components/shared/site-footer";
 
 /** Paths that render without the public site header/footer. */
-const CHROME_FREE = ["/admin", "/style-guide"];
+const CHROME_FREE = ["/admin", "/style-guide", "/membership/account", "/membership/sign-in"];
 
 /**
  * Wraps public pages with the global header + footer, and skips them for
