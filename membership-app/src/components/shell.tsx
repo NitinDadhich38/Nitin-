@@ -134,6 +134,7 @@ export function AdminShell({ name, children }: { name: string; children: React.R
   const items = [
     { href: "/admin/approvals/", label: "Approvals" },
     { href: "/admin/members/", label: "Members" },
+    { href: "/admin/ledgers/", label: "Ledgers" },
   ];
   return (
     <div className="min-h-screen">

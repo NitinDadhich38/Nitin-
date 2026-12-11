@@ -278,3 +278,28 @@ export async function requests() {
       .order("created_at", { ascending: false }),
   ) as Array<Record<string, unknown>>;
 }
+
+/* ───────────── admin: ledgers ───────────── */
+
+export interface AdminLedger extends LedgerRow {
+  member_id: string;
+}
+
+export async function adminLedgers(): Promise<AdminLedger[]> {
+  const { data, error } = await supabase().from("ledger").select("*").order("fy").order("version", { ascending: false });
+  if (error) throw new Error(error.message);
+  const rows: AdminLedger[] = [];
+  for (const l of (data ?? []) as AdminLedger[]) {
+    const [lines, assumptions] = await Promise.all([
+      supabase().from("ledger_line").select("*").eq("ledger_id", l.id),
+      supabase().from("assumption").select("*").eq("ledger_id", l.id),
+    ]);
+    rows.push({
+      ...l,
+      lines: (lines.data as Line[]) ?? [],
+      assumptions: (assumptions.data as AssumptionRow[]) ?? [],
+      exclusions: [],
+    });
+  }
+  return rows;
+}

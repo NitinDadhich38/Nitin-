@@ -53,6 +53,8 @@ That file is the only thing to edit on the server. Changing it needs no rebuild.
 | `/account/ledger/` | The footprint: summary, every input, assumptions |
 | `/admin/approvals/` | The gate, from the staff side |
 | `/admin/members/` | The member list and payments |
+| `/admin/ledgers/` | Worksheet and review, read-only in this port |
+| `/policy-test/` | The proof: attempts the things a member must not be able to do |
 
 ## What is enforced where
 
@@ -66,10 +68,17 @@ Nothing in this app protects a member. The database does:
 
 The app's own gate check only decides whether to show "this page opens later" instead of an empty page.
 
+## Proving the rules, yourself
+
+Sign in as a member, open `/policy-test/`, press the button. It attempts seven things a member must not
+be able to do and prints PASS or FAIL with the exact error the database returned. Run it as a member,
+not as staff: a staff row is allowed to do most of it, and every check would read as a failure while
+the database is behaving correctly. If any check fails, do not invite a member.
+
 ## What is not here yet
 
 - Document upload: the button is absent, and the reason is on the page. It needs the storage bucket
   tested with two members first.
-- The full admin screens: worksheet, review, publish, pool, certificates. The Node build has them;
-  porting them here is the next step.
+- Publishing a footprint, and the pool, quotes, retirement and certificate screens. The worksheet and
+  review are ported read-only; the rest is the next block of work.
 - The two public forms: they post to a PHP file that sends through Resend, described in `SETUP.md`.
