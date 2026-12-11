@@ -90,7 +90,7 @@ export default async function MemberAdminPage({ params }: { params: { no: string
                 <ActionForm
                   endpoint="/api/admin/approve"
                   payload={{ memberId: member.id, toStage: to }}
-                  label={`Approve and open ${STAGE_META[to].title.toLowerCase()}`}
+                  label={`Approve and open the ${STAGE_META[to].title.toLowerCase()} step`}
                   fields={[{ name: "note", placeholder: "What you checked (kept on the record)" }]}
                 />
               </div>

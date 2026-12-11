@@ -79,7 +79,7 @@ export default async function ApprovalsPage() {
                   <ActionForm
                     endpoint="/api/admin/approve"
                     payload={{ memberId: row.member.id, toStage: row.toStage }}
-                    label={`Approve and open ${to?.title.toLowerCase()}`}
+                    label={`Approve and open the ${to?.title.toLowerCase()} step`}
                     fields={[{ name: "note", placeholder: "What you checked (kept on the record)" }]}
                     note="The note stays internal."
                   />

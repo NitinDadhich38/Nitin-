@@ -210,7 +210,8 @@ export function stageStatus(
   submissions: StageSubmission[],
   approvals: StageApproval[],
 ): StageStatus {
-  if (approvals.some((a) => a.to_stage === stage)) return "approved";
+  // A stage is approved when an approval has moved the member past it.
+  if (approvals.some((a) => a.from_stage === stage)) return "approved";
   if (isSubmitted(stage, submissions)) return "submitted";
   if (stageIndex(stage) === stageIndex(memberStage)) return "open";
   return "locked";
