@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { InvitationForm } from "@/components/membership/invitation-form";
 import { ArchPhoto } from "@/components/membership/arch-photo";
 import { Reveal } from "@/components/marketing/reveal";
 import { ScrollFade, ScrollFocus, ScrollStatement } from "@/components/marketing/scroll-motion";
-import { imageCredit, membershipImages as mi, pageImages } from "@/lib/images";
-import { pranSocial, whatsappLink } from "@/lib/config";
+import { membershipImages as mi, pageImages } from "@/lib/images";
+import { Logo } from "@/components/shared/logo";
 import { cn } from "@/lib/utils";
 
 /**
@@ -14,7 +13,7 @@ import { cn } from "@/lib/utils";
  * alternative is `mi.heroAlt` (misty cliff): swap it in here and in the
  * homepage teaser if wanted.
  */
-const HERO = pageImages.resourcesBlog;
+const HERO = pageImages.membershipHero;
 
 export const metadata: Metadata = {
   title: "Membership",
@@ -78,26 +77,22 @@ const answers = [
   ["What is the annual record?", "The acknowledgement of a completed year. It is earned by what a member does, never by joining alone."],
   ["What does membership include?", "Details are shared with invited members."],
   ["What about environmental commodities?", "Access, over time, and only that. PRAN does not give investment advice and promises no returns."],
-  ["How do I join?", "By invitation. If you were invited, or someone in the circle has spoken for you, request an invitation below."],
+  ["How do I join?", "If you were invited, or someone in the circle has spoken for you, submit a membership request using the form above. PRAN will contact you about the next step."],
 ];
 
 export default function MembershipPage() {
-  const invite = whatsappLink("a PRAN Membership invitation");
   const cta =
     "inline-flex h-14 items-center justify-center rounded-btn px-8 text-base font-medium transition-colors";
   return (
     <>
       {/* 1. Hero */}
-      <section className="relative -mt-16 flex min-h-[100svh] items-center justify-center overflow-hidden bg-pran-ink">
+      <section className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-pran-ink">
         <Image src={HERO} alt="Sunlight through an autumn forest" fill priority sizes="100vw" className="object-cover" />
         <div
           aria-hidden
           className="absolute inset-0 bg-[linear-gradient(180deg,rgba(6,20,14,.6)_0%,rgba(6,20,14,.25)_40%,rgba(6,20,14,.7)_100%)]"
         />
         <ScrollFade className="relative z-10 mx-auto max-w-3xl px-6 pt-16 text-center text-white">
-          <p className="text-xs font-medium uppercase tracking-[0.4em] text-white drop-shadow">
-            PRAN Membership
-          </p>
           <h1 className="mt-7 font-display text-[clamp(3.2rem,10vw,7.5rem)] font-medium leading-[0.96] tracking-[-0.04em]">
             Own your impact.
           </h1>
@@ -144,9 +139,6 @@ export default function MembershipPage() {
       <section className="bg-pran-sand py-24 sm:py-32">
         <div className="mx-auto max-w-content px-6">
           <Reveal className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-medium uppercase tracking-[0.32em] text-pran-forest/70">
-              What we hold to
-            </p>
             <h2 className="mt-5 font-display text-[clamp(1.9rem,4vw,3.2rem)] font-medium leading-[1.08] tracking-[-0.03em] text-pran-forest">
               Belonging is one thing. The record is another.
             </h2>
@@ -205,15 +197,14 @@ export default function MembershipPage() {
       {/* 4b. A note from the organisation */}
       <section className="bg-pran-cream py-24 sm:py-36">
         <Reveal className="mx-auto max-w-2xl px-6 text-center">
-          <p className="text-xs font-medium uppercase tracking-[0.32em] text-pran-forest/70">
-            A note from PRAN
-          </p>
           <p className="mt-8 font-display text-[clamp(1.5rem,3vw,2.2rem)] font-medium leading-[1.25] tracking-[-0.02em] text-pran-forest">
             We believe responsibility should grow with success, and that it
             should be answered for plainly, without noise. Membership is small
             on purpose. We would rather do less and say exactly what we did.
           </p>
-          <p className="mt-8 text-pran-forest/70">PRAN</p>
+          <div className="mx-auto mt-10 flex max-w-20 justify-center border-t border-pran-forest/20 pt-7">
+            <Logo className="h-10 text-pran-forest" />
+          </div>
         </Reveal>
       </section>
 
@@ -271,8 +262,26 @@ export default function MembershipPage() {
         </div>
       </section>
 
-      {/* 6b. Plain answers */}
-      <section className="bg-pran-cream py-24 sm:py-32">
+      {/* 6b. Request membership, before the FAQs */}
+      <section id="request-membership" className="relative overflow-hidden py-32 text-center text-white sm:py-40">
+        <Image src={mi.goldenHills} alt="Layered hills in golden haze" fill sizes="100vw" className="object-cover" />
+        <div aria-hidden className="absolute inset-0 bg-pran-ink/55" />
+        <Reveal className="relative z-10 mx-auto max-w-2xl px-6">
+          <h2 className="font-display text-[clamp(2.2rem,5.5vw,4.2rem)] font-medium leading-[1.05] tracking-[-0.03em]">
+            Request membership.
+          </h2>
+          <p className="mx-auto mt-6 max-w-[42ch] text-lg leading-relaxed text-white/85">
+            If you have been invited, or someone in the circle has spoken for
+            you, send a membership request. We will be in touch.
+          </p>
+          <Link href="/membership/request" className={cn(cta, "mt-10 bg-white text-pran-forest hover:bg-pran-cream")}>
+            Request membership
+          </Link>
+        </Reveal>
+      </section>
+
+      {/* 6c. Plain answers */}
+      <section id="faq" className="bg-pran-cream py-24 sm:py-32">
         <div className="mx-auto max-w-3xl px-6">
           <Reveal>
             <h2 className="font-display text-[clamp(2rem,4.4vw,3.4rem)] font-medium tracking-[-0.03em] text-pran-forest">
@@ -293,47 +302,6 @@ export default function MembershipPage() {
         </div>
       </section>
 
-      {/* 7. Invitation */}
-      <section className="relative overflow-hidden py-32 text-center text-white sm:py-44">
-        <Image src={mi.goldenHills} alt="Layered hills in golden haze" fill sizes="100vw" className="object-cover" />
-        <div aria-hidden className="absolute inset-0 bg-pran-ink/55" />
-        <Reveal className="relative z-10 mx-auto max-w-2xl px-6">
-          <h2 className="font-display text-[clamp(2.2rem,5.5vw,4.2rem)] font-medium leading-[1.05] tracking-[-0.03em]">
-            Membership is by invitation.
-          </h2>
-          <p className="mx-auto mt-6 max-w-[42ch] text-lg leading-relaxed text-white/85">
-            If you have been invited, or someone in the circle has spoken for
-            you, tell us. We will be in touch.
-          </p>
-          <div id="invite" className="mt-10 scroll-mt-24 text-left">
-            <InvitationForm />
-          </div>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <Link href="/membership/request" className={cn(cta, "bg-white text-pran-forest hover:bg-pran-cream")}>
-              Request membership
-            </Link>
-            <a href={invite} target="_blank" rel="noopener noreferrer" className={cn(cta, "border border-white/60 text-white hover:bg-white/10")}>
-              Or message us on WhatsApp
-            </a>
-            <a href={`mailto:${pranSocial.email}?subject=PRAN%20Membership`} className={cn(cta, "border border-white/60 text-white hover:bg-white/10")}>
-              Write to us
-            </a>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* Fine print */}
-      <section className="bg-pran-ink px-6 py-10">
-        <p className="mx-auto max-w-3xl text-center text-xs leading-relaxed text-white/45">
-          PRAN is not a verifier and does not claim carbon
-          neutrality, net zero or climate-positive outcomes. Environmental
-          commodities are described as access only; nothing here is investment
-          advice or a promise of returns. {imageCredit}{" "}
-          <Link href="/legal/terms" className="underline underline-offset-2">
-            Terms
-          </Link>
-        </p>
-      </section>
     </>
   );
 }

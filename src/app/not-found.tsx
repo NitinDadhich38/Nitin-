@@ -65,10 +65,10 @@ function BrokenRailField() {
 }
 
 const destinations = [
-  { href: "/marketplace", title: "Marketplace", body: "Verified, registry-issued projects you can screen and price." },
-  { href: "/calculator", title: "Calculator", body: "Estimate a footprint on cited factors. No sign-up." },
-  { href: "/why-carbon-markets", title: "Why carbon markets", body: "What a tonne actually is, and what a price on it does." },
-  { href: "/contact", title: "Contact", body: "Buying, listing, reporting — tell us which." },
+  { href: "/marketplace", title: "Marketplace", body: "Browse registry-backed projects and current listings." },
+  { href: "/membership", title: "Membership", body: "Learn about the PRAN personal membership." },
+  { href: "/about", title: "About", body: "Learn why PRAN exists and how the marketplace works." },
+  { href: "/contact", title: "Contact", body: "Get in touch about marketplace access." },
 ];
 
 export default function NotFound() {

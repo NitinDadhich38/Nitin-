@@ -15,7 +15,7 @@ export function MembershipTeaser() {
       <div className="mx-auto grid max-w-content items-center gap-12 px-6 md:grid-cols-[0.8fr_1.2fr] md:gap-20">
         <Reveal className="mx-auto w-full max-w-[360px] md:max-w-none">
           <ArchPhoto
-            src={pageImages.resourcesBlog}
+            src={pageImages.membershipHero}
             alt="Sunlight through a forest"
             className="aspect-[4/5] w-full"
             sizes="(max-width:768px) 80vw, 440px"

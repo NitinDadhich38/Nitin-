@@ -1,22 +1,21 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { Plus_Jakarta_Sans, Inter } from "next/font/google";
 import { SiteChrome } from "@/components/shared/site-chrome";
 import "./globals.css";
 
-// Display / headline face: Plus Jakarta Sans — crisp, authoritative, modern
-// corporate geometric grotesque used by world-class enterprise & climate leaders.
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+// Keep production builds self-contained: the checked-in Geist variable fonts
+// avoid a network fetch from Google Fonts during deployment.
+const geistSans = localFont({
+  src: "./fonts/GeistVF.woff",
   variable: "--font-display",
-  weight: ["400", "500", "600", "700", "800"],
+  weight: "100 900",
   display: "swap",
 });
 
-// Body + UI + data face — Inter, tabular figures for tables/prices.
-const inter = Inter({
-  subsets: ["latin"],
+const geistBody = localFont({
+  src: "./fonts/GeistVF.woff",
   variable: "--font-sans",
+  weight: "100 900",
   display: "swap",
 });
 
@@ -36,7 +35,7 @@ export const metadata: Metadata = {
     template: "%s | PRAN",
   },
   description:
-    "PRAN is the institutional infrastructure layer for the global carbon market, offering verified carbon credits, footprint intelligence, and high-integrity registry settlement.",
+    "PRAN connects carbon-market participants through a marketplace for registry-backed projects and transparent settlement records.",
   keywords: [
     "carbon credits",
     "carbon market infrastructure",
@@ -62,13 +61,13 @@ export const metadata: Metadata = {
     siteName: "PRAN",
     title: "PRAN: Financial Infrastructure for Carbon Markets",
     description:
-      "Institutional marketplace, carbon footprint intelligence, and registry settlement for verified carbon credits.",
+      "A marketplace for registry-backed carbon projects with clear transaction records.",
     images: [
       {
-        url: "/founder-nitin-dadhich.jpg",
+        url: "/img/marketplace-hero.webp",
         width: 1200,
         height: 630,
-        alt: "PRAN Carbon Market Infrastructure",
+        alt: "PRAN carbon marketplace",
       },
     ],
   },
@@ -76,8 +75,8 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "PRAN: Financial Infrastructure for Carbon Markets",
     description:
-      "Verified carbon credits, registry intelligence, and corporate footprint reporting.",
-    images: ["/founder-nitin-dadhich.jpg"],
+      "Registry-backed carbon projects and transparent market records.",
+    images: ["/img/marketplace-hero.webp"],
   },
   robots: {
     index: true,
@@ -102,7 +101,7 @@ const jsonLdOrg = {
   url: siteUrl,
   logo: `${siteUrl}/favicon.ico`,
   description:
-    "PRAN is the financial infrastructure layer for the carbon market, providing verified carbon credit transactions, automated registry validation, and carbon footprint intelligence.",
+    "PRAN provides a marketplace for registry-backed carbon projects and transparent transaction records.",
   contactPoint: {
     "@type": "ContactPoint",
     email: "contact@pranapp.in",
@@ -130,7 +129,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${inter.variable} ${plusJakartaSans.variable} ${geistMono.variable} font-sans antialiased text-pran-text bg-pran-paper min-h-screen selection:bg-emerald-500/20 selection:text-emerald-950`}
+        className={`${geistBody.variable} ${geistSans.variable} ${geistMono.variable} font-sans antialiased text-pran-text bg-pran-paper min-h-screen selection:bg-emerald-500/20 selection:text-emerald-950`}
       >
         <SiteChrome>{children}</SiteChrome>
       </body>

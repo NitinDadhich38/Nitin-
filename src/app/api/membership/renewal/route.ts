@@ -1,5 +1,5 @@
 import { json, memberCaller, refusal } from "@/lib/membership/api";
-import * as store from "@/lib/membership/local-store";
+import * as store from "@/lib/membership/store";
 
 /** Records that the member wants to talk about next year. Sends nothing. */
 export async function POST() {

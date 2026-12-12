@@ -9,6 +9,15 @@ const RATE_LIMIT_API_RPM = parseInt(process.env.RATE_LIMIT_API_RPM || "30", 10);
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // Membership/admin browser calls are same-origin. Do not reflect arbitrary
+  // Origin headers with credentialed CORS, which would expose signed-in APIs.
+  if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+    const origin = request.headers.get("origin");
+    if (origin && origin !== request.nextUrl.origin) {
+      return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
+    }
+  }
+
   // 1. Client IP detection for rate-limiting
   const forwardedFor = request.headers.get("x-forwarded-for");
   const ip = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
@@ -17,6 +26,7 @@ export async function middleware(request: NextRequest) {
   if (pathname.startsWith("/api/")) {
     const isAuthEndpoint =
       pathname.startsWith("/api/auth/") ||
+      pathname === "/api/membership/sign-in" ||
       pathname.startsWith("/api/login") ||
       pathname.startsWith("/api/register");
     const limit = isAuthEndpoint ? RATE_LIMIT_AUTH_RPM : RATE_LIMIT_API_RPM;
@@ -47,43 +57,48 @@ export async function middleware(request: NextRequest) {
   // 3. Update Supabase session
   const { supabaseResponse, user, supabase } = await updateSession(request);
 
-  // 4. Protected route checks
-  //
-  // The membership admin console (/admin/board, /admin/members, ...) is gated
-  // by its own staff session inside each page, because the membership system
-  // has its own staff table rather than the marketplace's user_profiles role.
-  // In local preview there is no Supabase at all, so the marketplace guard is
-  // skipped for those paths and the page-level staff check is the only gate.
-  // In production (Supabase configured) both run.
-  const membershipConsole =
-    pathname === "/admin" ||
-    pathname.startsWith("/admin/board") ||
-    pathname.startsWith("/admin/members") ||
-    pathname.startsWith("/admin/approvals") ||
-    pathname.startsWith("/admin/activity") ||
-    pathname.startsWith("/admin/documents") ||
-    pathname.startsWith("/admin/ledgers") ||
-    pathname.startsWith("/admin/pool") ||
-    pathname.startsWith("/admin/certificates") ||
-    pathname.startsWith("/admin/match");
-
-  if (pathname.startsWith("/admin") && !(membershipConsole && !supabase)) {
-    if (!user) {
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("next", pathname);
-      return NextResponse.redirect(loginUrl);
-    }
-    // Verify admin role strictly at edge
-    if (supabase) {
-      const { data: profile } = await supabase
-        .from("user_profiles")
-        .select("role")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      if (!profile || profile.role !== "ADMIN") {
-        return NextResponse.redirect(new URL("/dashboard", request.url));
+  // A PRAN personal member must stay inside the private membership area. The
+  // same authenticated session must not open the separate buyer/seller KYC
+  // flows or their data APIs by navigating directly to those URLs.
+  const commercialOnlyPath =
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/onboarding") ||
+    pathname.startsWith("/api/kyc/") ||
+    pathname.startsWith("/api/buyer/") ||
+    pathname.startsWith("/api/seller/") ||
+    pathname.startsWith("/api/projects/");
+  if (commercialOnlyPath && user && supabase) {
+    const { data: memberRow } = await supabase
+      .from("member")
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (memberRow) {
+      if (pathname.startsWith("/api/")) {
+        return NextResponse.json({ error: "This area is not available to membership accounts." }, { status: 403 });
       }
+      return NextResponse.redirect(new URL("/membership/account", request.url));
+    }
+  }
+
+  // 4. Every admin URL (including APIs and unlisted future routes) is protected
+  // centrally. The sign-in screen is public; no admin data or actions are.
+  const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isAdminApi = pathname === "/api/admin" || pathname.startsWith("/api/admin/");
+  const isPublicAdminSignIn = pathname === "/admin/sign-in";
+  if ((isAdminPath && !isPublicAdminSignIn) || isAdminApi) {
+    const deny = (status: 401 | 403) => isAdminApi
+      ? NextResponse.json({ error: status === 401 ? "Authentication required." : "Access denied." }, { status })
+      : NextResponse.redirect(new URL("/admin/sign-in", request.url));
+    if (!user || !supabase) return deny(401);
+
+    const { data: staff } = await supabase.from("staff").select("id").eq("user_id", user.id).eq("active", true).maybeSingle();
+    if (!staff) return deny(403);
+
+    // The marketplace KYC console has an additional, independent role gate.
+    if (pathname.startsWith("/admin/kyc") || pathname.startsWith("/api/admin/kyc")) {
+      const { data: profile } = await supabase.from("user_profiles").select("role").eq("id", user.id).maybeSingle();
+      if (profile?.role !== "ADMIN") return deny(403);
     }
   } else if (
     pathname.startsWith("/dashboard") ||
@@ -106,21 +121,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
-  // 6. Security & CORS headers on API responses
-  if (pathname.startsWith("/api/")) {
-    const origin = request.headers.get("origin");
-    const allowedOrigin = origin || request.nextUrl.origin;
-    supabaseResponse.headers.set("Access-Control-Allow-Origin", allowedOrigin);
-    supabaseResponse.headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-    supabaseResponse.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With");
-    supabaseResponse.headers.set("Access-Control-Allow-Credentials", "true");
-
-    if (request.method === "OPTIONS") {
-      return new NextResponse(null, {
-        status: 204,
-        headers: supabaseResponse.headers,
-      });
-    }
+  if (pathname.startsWith("/api/") && request.method === "OPTIONS") {
+    return new NextResponse(null, { status: 204 });
   }
 
   return supabaseResponse;

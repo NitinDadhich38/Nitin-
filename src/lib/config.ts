@@ -48,34 +48,11 @@ export const brand = {
   domain: "pranglobal.com",
 } as const;
 
-/**
- * PRAN's own public channels — the COMPANY, never a person.
- *
- * Founder direction 2026-08-09: the company LinkedIn is used everywhere on the
- * site; the founder's personal profile appears ONLY on /about/team (see
- * lib/leadership.ts). Do not swap one for the other.
- *
- * `email` is the general enquiries inbox (founder-confirmed 2026-08-09). The
- * previously hardcoded hello@pranglobal.com did NOT exist and has been purged.
- * The founder's own address stays in lib/leadership.ts and is used only where
- * the founder is speaking as himself.
- *
- * `whatsapp` is stored as digits only — country code, no `+`, no spaces —
- * because that is the exact shape wa.me requires.
- *
- * ⚠ DO NOT PRINT THE NUMBER AS VISIBLE TEXT (founder direction 2026-08-09,
- * anti-scraping). A formatted "+91 72968 15012" matches the phone-number
- * regexes harvesters run over page text; "wa.me/917296815012" inside an href
- * does not. So link to it, label the link, and never render the formatted
- * version. `whatsappDisplay` is kept ONLY for places a human must read the
- * number back — an email body, an invoice — never for a web page.
- */
+/** Public contact channels. WhatsApp is stored in wa.me's digits-only format. */
 export const pranSocial = {
   linkedin: "https://www.linkedin.com/company/pranapp",
   email: "contact@pranapp.in",
   whatsapp: "917296815012",
-  /** Not for rendering on the site — see the warning above. */
-  whatsappDisplay: "+91 72968 15012",
 } as const;
 
 /** Click-to-chat URL. Prefilled so we know which page the enquiry came from. */

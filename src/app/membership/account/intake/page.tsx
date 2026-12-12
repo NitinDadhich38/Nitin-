@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function IntakePage() {
   const ctx = await getMemberContext();
   const gate = guardStage(ctx, "intake");
-  const intake = await store.intake(ctx.member.id);
+  const [intake, manager] = await Promise.all([store.intake(ctx.member.id), store.staffById(ctx.member.manager_id)]);
 
   if (!gate.ok) {
     return (
@@ -35,16 +35,26 @@ export default async function IntakePage() {
       ctx={ctx}
       active="/membership/account/intake"
       title="Tell us about your year."
-      line="In pieces, over days, on any device. Nothing here is an exam: a rough number that is close beats a careful one that is wrong."
+      line="Five short parts, about fifteen minutes in total. Every question can be skipped, and every answer saves as you leave the field."
       meta={<Pill tone="neutral">{answered} answered</Pill>}
     >
       {submitted && (
         <Panel className="mb-5 border-amber-300 bg-amber-50">
-          <SectionLabel className="text-amber-900/70">With PRAN</SectionLabel>
+          <SectionLabel className="text-amber-900/70">Done, thank you · With PRAN</SectionLabel>
           <p className="mt-2 text-[14px] leading-relaxed text-amber-900">
-            Sent on {dateTime(ctx.submissions.find((s) => s.stage === "intake")?.submitted_at ?? null)}. PRAN reads it
-            before the interview, and the documents step opens when it is approved. Nothing you wrote is lost.
+            Sent on {dateTime(ctx.submissions.find((s) => s.stage === "intake")?.submitted_at ?? null)}.{" "}
+            {manager?.name ?? "Your PRAN contact"} will review these notes. If you are selected for the next step, PRAN will email you the document checklist and arrange the lifestyle interview after those files are checked. Nothing you wrote is lost.
           </p>
+          {manager?.whatsapp && (
+            <a
+              href={`https://wa.me/${manager.whatsapp}`}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-flex h-9 items-center rounded-btn border border-amber-400/70 bg-white px-4 text-[12.5px] font-medium text-amber-950 hover:bg-amber-100"
+            >
+              Message {manager.name} on WhatsApp
+            </a>
+          )}
         </Panel>
       )}
 
@@ -69,8 +79,7 @@ export default async function IntakePage() {
         <Panel className="mt-5">
           <SectionLabel>Send it to PRAN</SectionLabel>
           <p className="mt-2 max-w-[62ch] text-[13.5px] leading-relaxed text-pran-forest/70">
-            Sending hands the step to PRAN. It does not lock the answers: PRAN reads them, then holds a 45 minute
-            interview, and the documents step opens only after that approval.
+            Sending hands the step to PRAN. It does not lock the answers. PRAN reviews your request and, if selected, opens your documents step. The lifestyle interview follows document review.
           </p>
           <div className="mt-4">
             <ActionForm

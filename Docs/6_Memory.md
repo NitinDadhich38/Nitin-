@@ -18,6 +18,8 @@ what exists, what's done, what's in progress, and what NOT to touch.
 Keep entries short and factual. This is a log, not an essay.
 ```
 
+2026-12-12 deployment/membership work: Root application is Next.js/Node, not the earlier static membership prototype. `HOSTEASY-DEPLOY.md` is the current guide; `npm run build:hosteasy` produces an isolated standalone upload bundle. This is conditional on a Node app manager being enabled for the user's HostEasy Silver account. Member registration, review/status, private document upload, staff scheduling/email, member intake/readback, and admin ledger workflow live in the root app. Production still requires environment secrets and applying the Supabase migrations; never package `.env.local`. The private emissions ledger uses draft transcriptions only; read `Docs/PRAN_Method_v1.1_Calculator_Notes.md` before presenting a client result. The earlier `membership-app/` setup notes are historical.
+
 ---
 
 ## 1. PROJECT SNAPSHOT (update when it changes)
@@ -44,9 +46,13 @@ Branch:            All real work lives on `enhancing` (22 commits ahead of
 Repo:              github.com/NitinDadhich38/Nitin- (PRIVATE) — code + docs
 Live URL:          [Vercel not connected yet]  (old HTML site: pranglobal.com, repo techzedd/codepran — context only)
 Hosting plan:      hosteasy.in keeps DNS + @pranglobal.com mailboxes.
-                   Vercel runs the app. Supabase for the admin DB.
-                   hosteasy CANNOT run Next.js (PHP-only shared hosting).
-                   Going live = edit A + CNAME records; NEVER nameservers.
+                   The current root app is Next.js/Node with Supabase.
+                   HostEasy account's Node app runtime is not confirmed; a
+                   standalone Node bundle and HostEasy guide are prepared.
+                   Public HostEasy plan pages conflict, so confirm the Node
+                   app manager exists on this Silver account. Do not deploy
+                   this server app as PHP/static files. Keep DNS unchanged
+                   unless explicitly needed for the actual deployment.
 Supabase project:  qceolcqitqfcoyzmlkne (connected & keys verified 2026-10-11)
 Local runtime:     Node 24.18.0 + npm 11.16.0 (installed 2026-07-23)
 ```

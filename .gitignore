@@ -5,6 +5,7 @@ node_modules/
 
 # Next.js
 .next/
+.next-hosteasy/
 out/
 build/
 dist/
@@ -62,6 +63,7 @@ fix.php
 *.docx
 *.pdf
 hosteasy_deploy/
+.hosteasy-release/
 .pran_codes.json
 New folder/
 

@@ -9,6 +9,6 @@
  * Leave both empty and the app will say so instead of showing a broken page.
  */
 window.PRAN_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: "",
+  supabaseUrl: "https://lkgdlasxtozkjkovavik.supabase.co",
+  supabaseAnonKey: "sb_publishable_mnUTtNpKEh1JdC13aUVopQ_OEtwA8H6",
 };

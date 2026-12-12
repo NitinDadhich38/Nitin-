@@ -4,7 +4,7 @@ import Link from "next/link";
 import { MemberPage } from "@/components/membership/member-page";
 import { Bar, Panel, Pill, SectionLabel, Stat } from "@/components/membership/ui";
 import { getMemberContext } from "@/lib/membership/access";
-import { CONTACT_COPY, STATE_COPY } from "@/lib/membership/copy";
+import { STATE_COPY } from "@/lib/membership/copy";
 import { date, memberNo, t } from "@/lib/membership/format";
 import { byCategory, PLAN_CAP_TCO2E } from "@/lib/membership/ledger";
 import * as store from "@/lib/membership/store";
@@ -48,7 +48,7 @@ export default async function AccountPage() {
       const answered = intakeRow?.answers.filter((a) => a.value && a.value.trim()).length ?? 0;
       action = {
         title: answered > 0 ? "Finish your intake" : "Start your intake",
-        body: `${answered} of ${intakeRow?.answers.length ?? 0} questions answered. Rough answers are fine, and it saves as you go.`,
+        body: `${answered} answers saved.`,
         href: STEP_HREF.intake,
         cta: answered > 0 ? "Continue" : "Begin",
       };
@@ -57,26 +57,33 @@ export default async function AccountPage() {
         title:
           outstandingDocs > 0
             ? `${outstandingDocs} document${outstandingDocs === 1 ? "" : "s"} outstanding`
-            : "Your documents are in",
+            : "Documents received",
         body:
           outstandingDocs > 0
-            ? "Only what PRAN asked for. If one cannot be found, mark it unavailable and it becomes a stated limitation."
-            : "Send them to PRAN when you are ready.",
+            ? "Upload or mark each requested item unavailable."
+            : "Send the documents to PRAN for review.",
         href: STEP_HREF.documents,
         cta: outstandingDocs > 0 ? "Open the list" : "Send to PRAN",
+      };
+    } else if (ctx.stage === "footprint" && !ledger) {
+      action = {
+        title: "Get ready for your lifestyle interview",
+        body: "PRAN will contact you to schedule the interview.",
+        href: "/membership/account/intake",
+        cta: "Review your answers",
       };
     } else if (ctx.stage === "footprint" && ledger) {
       action =
         openAssumptions > 0
           ? {
               title: `${openAssumptions} assumption${openAssumptions === 1 ? "" : "s"} to confirm`,
-              body: "Each one says what changes if you answer otherwise. Nothing is published on your behalf without it.",
+              body: "Review each assumption before sending your response.",
               href: "/membership/account/ledger/assumptions",
               cta: "Confirm",
             }
           : {
               title: "Your footprint is ready to send",
-              body: "Everything is confirmed. Sending it hands the step to PRAN for the final check.",
+              body: "Send your readback to PRAN for approval.",
               href: "/membership/account/ledger",
               cta: "Review and send",
             };
@@ -107,8 +114,8 @@ export default async function AccountPage() {
                 </h2>
                 <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-pran-forest/70">
                   {submitted
-                    ? "Your step has been sent. PRAN reads it, and the next page opens when it is approved. Nothing you sent is lost."
-                    : "The certificate follows the March retirement. Until then there is nothing for you to do here, and PRAN's work appears on your timeline as it happens."}
+                    ? "PRAN will review this step and open the next one if approved."
+                    : "Your certificate will appear after the pooled retirement is verified."}
                 </p>
               </>
             )}
@@ -126,7 +133,6 @@ export default async function AccountPage() {
         <Panel>
           <SectionLabel>Your contact</SectionLabel>
           <p className="mt-2 font-display text-lg font-medium text-pran-forest">{manager?.name ?? "—"}</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-pran-forest/65">{CONTACT_COPY.promise}</p>
           <a
             href={`https://wa.me/${manager?.whatsapp ?? ""}`}
             className="mt-4 inline-flex h-10 items-center rounded-btn border border-pran-forest/25 px-4 text-[13.5px] font-medium text-pran-forest hover:bg-pran-cream"
@@ -135,9 +141,6 @@ export default async function AccountPage() {
           >
             Open WhatsApp
           </a>
-          <p className="mt-3 text-[12px] leading-relaxed text-pran-forest/50">
-            {ctx.member.backup_manager_id ? "A backup is named on your contact page." : CONTACT_COPY.noBackup}
-          </p>
         </Panel>
       </div>
 
@@ -185,7 +188,7 @@ export default async function AccountPage() {
             <>
               <div className="mt-4 grid gap-5 sm:grid-cols-3">
                 <Stat label="Your footprint" value={t(ledger.total_tco2e)} unit="t" hint="Not yet independently reviewed" />
-                <Stat label="Credits needed" value={t(ledger.credit_need_tco2e)} unit="t" hint="Footprint plus the margin" />
+                <Stat label="Coverage target" value={t(ledger.credit_need_tco2e)} unit="t" hint="Rounded up to whole tonnes" />
                 <Stat
                   label="Your plan"
                   value={cap ? String(cap) : "—"}
@@ -207,8 +210,7 @@ export default async function AccountPage() {
             </>
           ) : (
             <p className="mt-3 max-w-[56ch] text-[14px] leading-relaxed text-pran-forest/70">
-              {STATE_COPY.joined.body(memberNo(ctx.member.member_no))} Your footprint appears here once PRAN has built
-              and published it, which is after the intake and the documents.
+              {STATE_COPY.joined.body(memberNo(ctx.member.member_no))} Your estimate appears here after intake, documents, and interview.
             </p>
           )}
         </Panel>
@@ -221,10 +223,6 @@ export default async function AccountPage() {
             unit="t"
             hint="Nothing has been bought or retired yet"
           />
-          <p className="mt-3 text-[12.5px] leading-relaxed text-pran-forest/60">
-            The retirement happens once, in March, for everyone. You will see the note each quarter, and the
-            certificate only after the three records agree.
-          </p>
           <Link
             href="/membership/account/pool"
             className="mt-4 inline-flex text-[13px] font-medium text-pran-forest underline underline-offset-4"

@@ -9,6 +9,7 @@ import { STATE_COPY } from "@/lib/membership/copy";
 import { date, daysSince } from "@/lib/membership/format";
 import * as store from "@/lib/membership/store";
 import { isSubmitted } from "@/lib/membership/stages";
+import { DocumentUpload } from "@/components/membership/document-upload";
 
 export const metadata: Metadata = { title: "Documents", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -92,13 +93,16 @@ export default async function DocumentsPage() {
                     </Td>
                     <Td className="text-right">
                       {!readOnly && (d.status === "requested" || d.status === "rejected") ? (
-                        <ActionForm
-                          endpoint="/api/membership/document"
-                          payload={{ id: d.id }}
-                          label="Cannot find it"
-                          variant="quiet"
-                          className="inline-block [&_button]:h-8 [&_button]:px-3 [&_button]:text-[12px]"
-                        />
+                        <div className="flex min-w-[160px] flex-col items-end gap-2">
+                          <DocumentUpload documentId={d.id} />
+                          {(d.status === "requested" || d.status === "rejected") && <ActionForm
+                            endpoint="/api/membership/document"
+                            payload={{ id: d.id }}
+                            label="Cannot find it"
+                            variant="quiet"
+                            className="inline-block [&_button]:h-8 [&_button]:px-3 [&_button]:text-[12px]"
+                          />}
+                        </div>
                       ) : (
                         <span className="text-[12px] text-pran-forest/35">—</span>
                       )}
@@ -113,22 +117,14 @@ export default async function DocumentsPage() {
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <Panel>
-          <SectionLabel>Uploading</SectionLabel>
+          <SectionLabel>Private file upload</SectionLabel>
           <p className="mt-2 text-[13.5px] leading-relaxed text-pran-forest/70">
             Bills come through this page into a private folder, never by email or WhatsApp, because both leave copies
             in places nobody controls. Cross out account numbers before you upload; nothing in the calculation needs
             them.
           </p>
-          <button
-            type="button"
-            disabled
-            className="mt-4 h-11 cursor-not-allowed rounded-btn border border-pran-forest/20 bg-pran-cream px-5 text-[13.5px] font-medium text-pran-forest/40"
-          >
-            Choose a file
-          </button>
           <p className="mt-2 text-[12px] leading-relaxed text-pran-forest/45">
-            Upload is off in this build. It needs the private storage bucket, which arrives with the Supabase project.
-            Nothing is silently discarded: the button is disabled rather than pretending.
+            Upload PDF, JPEG or PNG files up to 10 MB against each requested item. Files stay in the private member folder; the email notification contains no copy.
           </p>
         </Panel>
 

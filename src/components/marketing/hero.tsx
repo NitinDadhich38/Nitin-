@@ -50,7 +50,7 @@ export function Hero() {
           </span>
           <span className="hero-line">
             <span className="hero-line-in" style={{ animationDelay: "1.75s" }}>
-              <span className="hero-em text-pran-cream">made plain.</span>
+              <span className="text-pran-cream">made plain.</span>
             </span>
           </span>
         </h1>
@@ -59,9 +59,8 @@ export function Hero() {
           className="hero-rise mt-7 max-w-[52ch] text-[clamp(1.05rem,1.5vw,1.35rem)] leading-relaxed text-white/85"
           style={{ animationDelay: "3.5s" }}
         >
-          The financial infrastructure layer for the carbon economy: a verified
-          marketplace, footprint intelligence, and transparent settlement,
-          connecting every side of the market in one place.
+          A verified carbon marketplace with transparent settlement and clear
+          records, connecting project developers and buyers in one place.
         </p>
 
         <div
@@ -74,13 +73,6 @@ export function Hero() {
           >
             Explore Marketplace
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-          <Link
-            href="/why-carbon-markets"
-            className="group inline-flex items-center gap-1.5 text-[15px] font-medium text-white underline-offset-4 hover:underline"
-          >
-            Why carbon markets
-            <ArrowRight className="h-4 w-4 text-pran-lime transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
       </div>

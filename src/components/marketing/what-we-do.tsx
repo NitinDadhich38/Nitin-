@@ -8,10 +8,8 @@ import { photos } from "@/lib/images";
 /**
  * What we do — a bento grid, not a card list.
  *
- * Four cells of different sizes and weights, each conveying its capability
- * with a visual rather than an icon: the marketplace as a live product tile,
- * intelligence as a chart, the calculator as a gauge, compliance as record
- * rows. Cells lift on hover. (Illustrative figures — real data on Vercel.)
+ * Two clear entry points: browse marketplace projects or contact PRAN about
+ * transaction records and settlement support.
  */
 export function WhatWeDo() {
   return (
@@ -19,19 +17,19 @@ export function WhatWeDo() {
       <div className="mx-auto max-w-content px-6">
         <Reveal>
           <h2 className="max-w-[18ch] font-display text-display-l font-semibold tracking-[-0.03em] text-pran-ink">
-            One platform, the whole carbon lifecycle.
+            A clearer carbon market.
           </h2>
           <p className="mt-4 max-w-[52ch] text-lg leading-relaxed text-pran-muted">
-            From discovering a credit to retiring it and reporting on it — every
-            step runs on one connected system.
+            Browse registry-backed projects and understand the records behind a
+            transaction.
           </p>
         </Reveal>
 
         <Reveal delay={0.1}>
-          <div className="mt-14 grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="mt-14 grid grid-cols-1 gap-4 lg:grid-cols-2">
             {/* Marketplace — feature cell, full-bleed forest photography */}
             <BentoCell
-              className="bg-pran-forest text-white lg:col-span-7"
+              className="bg-pran-forest text-white"
               bgPhoto={photos.forestCanopy}
               scrim="dark"
               label="Marketplace"
@@ -56,72 +54,15 @@ export function WhatWeDo() {
               </div>
             </BentoCell>
 
-            {/* Carbon Intelligence — chart over wind-farm photography */}
-            <BentoCell
-              className="bg-pran-surface text-pran-ink lg:col-span-5"
-              bgPhoto={photos.wind}
-              scrim="light"
-              label="Carbon Intelligence"
-              line="Procurement, ESG, BRSR and CBAM analysis — underwrite carbon like any other asset."
-              cta="See the intelligence layer"
-              href="/why-carbon-markets"
-              ctaClass="text-pran-emerald"
-            >
-              <div className="mt-7 flex h-[84px] items-end gap-2">
-                {[40, 62, 50, 78, 66, 92].map((h, i) => (
-                  <span
-                    key={i}
-                    className="flex-1 rounded-t-md bg-gradient-to-b from-pran-emerald to-pran-forest"
-                    style={{ height: `${h}%` }}
-                  />
-                ))}
-              </div>
-            </BentoCell>
-
-            {/* Footprint Calculator — gauge over sunlit-leaves photography */}
-            <BentoCell
-              className="bg-pran-surface text-pran-ink lg:col-span-5"
-              bgPhoto={photos.leaves}
-              scrim="light"
-              label="Footprint Calculator"
-              line="Estimate personal and business emissions on cited factors, then act on the number."
-              cta="Estimate your footprint"
-              href="/calculator"
-              ctaClass="text-pran-emerald"
-            >
-              <div className="mt-7 flex items-center gap-4">
-                <svg width="72" height="72" viewBox="0 0 42 42" aria-hidden>
-                  <circle cx="21" cy="21" r="15.915" fill="none" stroke="#e6e1d8" strokeWidth="5" />
-                  <circle
-                    cx="21"
-                    cy="21"
-                    r="15.915"
-                    fill="none"
-                    stroke="#16a34a"
-                    strokeWidth="5"
-                    strokeDasharray="64 36"
-                    strokeDashoffset="25"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <div>
-                  <div className="font-display text-4xl font-semibold tabular-nums tracking-[-0.03em] text-pran-ink">
-                    6.4
-                  </div>
-                  <div className="text-[13px] text-pran-muted">tCO₂e / yr est.</div>
-                </div>
-              </div>
-            </BentoCell>
-
             {/* Compliance — record rows over aerial-hills photography */}
             <BentoCell
-              className="bg-pran-ink text-white lg:col-span-7"
+              className="bg-pran-ink text-white"
               bgPhoto={photos.greenHills}
               scrim="dark"
               label="Compliance Infrastructure"
               line="The rails beneath it all — verifiable records, retirement certificates and audit-ready documentation."
               cta="How it works"
-              href="/why-carbon-markets"
+              href="/contact"
               ctaClass="text-pran-lime"
             >
               <div className="mt-6 flex flex-col gap-2.5">

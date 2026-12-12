@@ -72,7 +72,7 @@ export function CtaBand({
  *
  * Deliberately carries NO padding of its own — it used to own `px-6 py-20`,
  * which double-padded inside the legal layout and fought the two-column
- * article grid on /resources/[slug]. Spacing belongs to whatever places it.
+ * editorial article grid. Spacing belongs to whatever places it.
  */
 export function Prose({ children }: { children: React.ReactNode }) {
   return (

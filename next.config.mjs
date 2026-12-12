@@ -1,5 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Build a self-contained runtime bundle for HostEasy's Node application entry.
+  output: "standalone",
+  // HostEasy packaging uses an isolated output directory so it does not disturb
+  // a local `next dev` session that is serving the default .next directory.
+  distDir: process.env.PRAN_BUILD_DIST_DIR || ".next",
   async headers() {
     return [
       {

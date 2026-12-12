@@ -37,11 +37,11 @@ export default async function LedgerPage() {
       <MemberPage ctx={ctx} active="/membership/account/ledger" title="Your footprint">
         <Panel>
           <SectionLabel>Being built</SectionLabel>
-          <h2 className="mt-2 font-display text-2xl font-medium text-pran-forest">PRAN is building this.</h2>
+          <h2 className="mt-2 font-display text-2xl font-medium text-pran-forest">Your interview and estimate are being prepared.</h2>
           <p className="mt-2 max-w-[60ch] text-[14px] leading-relaxed text-pran-forest/70">
-            Every line is built from your intake and your documents, with a factor, a source and a date against it.
-            When it is published you will see the number, the lines behind it, and the assumptions to confirm.
+            After the document review, PRAN arranges a lifestyle interview to check the reporting period, homes, travel, energy and other relevant activities. Staff then calculate a sourced estimate. You will see the estimate and its assumptions here before the result is finalized.
           </p>
+          <Link href="/membership/account/intake" className="mt-4 inline-flex text-[13px] text-pran-forest underline underline-offset-4">Review the answers you sent before your interview</Link>
         </Panel>
       </MemberPage>
     );
@@ -54,8 +54,8 @@ export default async function LedgerPage() {
     <MemberPage
       ctx={ctx}
       active="/membership/account/ledger"
-      title="Your footprint for the year."
-      line={`Version ${ledger.version}, published ${date(ledger.published_at)} under ${ledger.method_version}. Every line can be opened to the document or answer behind it.`}
+      title={ledger.status === "with_member" ? "Your footprint estimate, for review." : "Your footprint for the year."}
+      line={`Version ${ledger.version}, ${ledger.status === "with_member" ? "prepared for your readback" : `published ${date(ledger.published_at)}`} · ${date(ledger.period_start ?? null)} to ${date(ledger.period_end ?? null)} under ${ledger.method_version}. Every line can be opened to its source.`}
       meta={<Pill tone="neutral">v{ledger.version}</Pill>}
     >
       <LedgerTabs active="/membership/account/ledger" />
@@ -63,12 +63,12 @@ export default async function LedgerPage() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Panel>
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <Stat label="Tonnes for the year" value={t(ledger.total_tco2e)} unit="t" hint={NEVER_REVIEWED} />
+            <Stat label="Central estimate" value={t(ledger.total_tco2e)} unit="t" hint={NEVER_REVIEWED} />
             <div className="text-right">
-              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-pran-forest/55">Margin</p>
-              <p className="mt-1 text-[15px] tabular-nums text-pran-forest">± {t(ledger.margin_tco2e)} t</p>
+              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-pran-forest/55">Working input allowance</p>
+              <p className="mt-1 text-[15px] tabular-nums text-pran-forest">+ {t(ledger.margin_tco2e)} t</p>
               <p className="mt-0.5 text-[11.5px] text-pran-forest/50">
-                {((ledger.margin_tco2e / ledger.total_tco2e) * 100).toFixed(1)}% of the total
+                {ledger.total_tco2e > 0 ? `${((ledger.margin_tco2e / ledger.total_tco2e) * 100).toFixed(1)}% of the total` : "No numeric total yet"}
               </p>
             </div>
           </div>
@@ -81,10 +81,10 @@ export default async function LedgerPage() {
 
           <div className="mt-6 grid gap-4 border-t border-pran-forest/10 pt-5 sm:grid-cols-2">
             <Stat
-              label="Credits needed"
+              label="Whole-tonne coverage quantity"
               value={t(ledger.credit_need_tco2e)}
               unit="t"
-              hint="The footprint plus the margin"
+              hint="Central estimate plus allowance, rounded up; this does not issue credits"
             />
             <Stat
               label="Your plan"
@@ -136,6 +136,7 @@ export default async function LedgerPage() {
                     payload={{ stage: "footprint" }}
                     label="Send to PRAN"
                     pendingLabel="Sending…"
+                    fields={[{ name: "confirmReadback", type: "checkbox", required: true, placeholder: "I have reviewed the estimate, the reported period, and each open assumption. I have marked any corrections for PRAN." }]}
                   />
                 </div>
               </>
@@ -145,9 +146,9 @@ export default async function LedgerPage() {
           <Panel>
             <SectionLabel>How to read this</SectionLabel>
             <ul className="mt-3 space-y-2 text-[13px] leading-relaxed text-pran-forest/70">
-              <li>Two decimals, summed exactly. Nothing is rounded to look tidy.</li>
+              <li>Each line is shown to three decimals; the total and working allowance are shown separately.</li>
               <li>Classes A to D are shown on every line, so a survey default never looks like a metered reading.</li>
-              <li>The margin is half the combined uncertainty of the lines, capped at ten percent.</li>
+              <li>{ledger.method_version.startsWith("PRAN Personal Footprint Method v1.1") ? "The working input allowance adds the selected class tolerances line by line; these assumptions are unvalidated, not a confidence interval." : "This legacy v1 ledger retains the original half-RSS allowance capped at ten percent."}</li>
             </ul>
           </Panel>
         </div>

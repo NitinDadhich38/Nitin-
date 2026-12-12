@@ -1,64 +1,59 @@
 import { NextResponse } from "next/server";
 
+import { json, readJson } from "@/lib/membership/api";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
 
-import { json, readJson } from "@/lib/membership/api";
-import * as store from "@/lib/membership/local-store";
-import { demoMode, setSessionCookie } from "@/lib/membership/session";
+const GENERIC_REPLY = "If this email is eligible, a sign-in link has been sent. Check your inbox.";
 
 /**
  * Sign in.
  *
- * Local preview: the email names a row, and the cookie is issued. No email is
- * sent, and the page says so.
- * With Supabase configured: this route sends a magic link instead. Until the
- * adapter is wired it refuses rather than pretending to have sent one.
+ * Email eligibility is checked before requesting a non-enumerating Supabase OTP.
+ * No local or email-only session is ever issued.
  */
 export async function POST(request: Request) {
   const body = await readJson<{ email?: string; as?: "member" | "staff" }>(request);
-  if (!body?.email) return json({ error: "An email address is required." }, 400);
+  if (!body?.email || typeof body.email !== "string" || body.email.length > 254) return json({ error: "Enter a valid email address." }, 400);
+  const email = body.email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400);
+  const wantsStaff = body.as === "staff";
+  const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const ipLimit = checkRateLimit(`membership-signin-ip:${clientIp}`, 10, 10 * 60);
+  if (!ipLimit.success) return NextResponse.json({ ok: true, message: GENERIC_REPLY });
+  const requestLimit = checkRateLimit(`membership-signin-email:${email}`, 3, 10 * 60);
+  if (!requestLimit.success) return NextResponse.json({ ok: true, message: GENERIC_REPLY });
 
-  if (!demoMode()) {
-    // Real sign-in: a single-use link to the address, and the same reply whether
-    // or not the address belongs to a member.
-    const supabase = createSupabaseServerClient();
-    const origin = new URL(request.url).origin;
-    const { error } = await supabase.auth.signInWithOtp({
-      email: body.email.trim(),
-      options: { emailRedirectTo: `${origin}/api/auth/callback?next=/membership/account` },
-    });
-    if (error) {
-      return json(
-        {
-          error: `The sign-in email could not be sent: ${error.message}. Nothing was changed.`,
-          code: "mail_failed",
-        },
-        502,
-      );
+  try {
+    const admin = createAdminClient();
+    let eligible = false;
+    if (wantsStaff) {
+      const { data } = await admin.from("staff").select("id").ilike("email", email).eq("active", true).not("user_id", "is", null).maybeSingle();
+      eligible = Boolean(data);
+    } else {
+      const { data } = await admin.from("member").select("id").ilike("email", email).maybeSingle();
+      eligible = Boolean(data);
     }
-    return NextResponse.json({
-      ok: true,
-      message: "If that address belongs to a member, a link is on its way. The reply is the same either way.",
-    });
-  }
 
-  const email = body.email.trim();
-  if (body.as === "staff") {
-    const staff = await store.staffByEmail(email);
-    if (!staff) return json({ error: "No staff account with that address." }, 401);
-    setSessionCookie({ kind: "staff", staffId: staff.id });
-    return NextResponse.json({ ok: true, redirect: "/admin/board" });
+    if (eligible) {
+      const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://pranglobal.com";
+      const next = wantsStaff ? "/admin/board" : "/membership/account";
+      const supabase = createSupabaseServerClient();
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: `${origin.replace(/\/$/, "")}/api/auth/callback?next=${encodeURIComponent(next)}`,
+        },
+      });
+      // Keep ineligible and provider response states indistinguishable to visitors.
+      if (error) console.warn("[membership-sign-in] email delivery request failed:", error.message);
+    }
+    return NextResponse.json({ ok: true, message: GENERIC_REPLY });
+  } catch (error) {
+    console.error("[membership-sign-in] request failed:", error);
+    // Avoid exposing whether a row exists or provider/configuration details.
+    return NextResponse.json({ ok: true, message: GENERIC_REPLY });
   }
-
-  const member = await store.memberByEmail(email);
-  if (member) {
-    setSessionCookie({ kind: "member", memberId: member.id });
-    return NextResponse.json({ ok: true, redirect: "/membership/account" });
-  }
-  const staff = await store.staffByEmail(email);
-  if (staff) {
-    setSessionCookie({ kind: "staff", staffId: staff.id });
-    return NextResponse.json({ ok: true, redirect: "/admin/board" });
-  }
-  return json({ error: "No account with that address." }, 401);
 }

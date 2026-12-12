@@ -10,10 +10,13 @@
  * The file lives at .local-membership/db.json and is gitignored.
  */
 
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { hydrate } from "./ledger";
+import { INTAKE_QUESTIONS as PRE_INTERVIEW_QUESTIONS } from "./intake-questions";
+import { hydrate, ledgerReviewErrors } from "./ledger";
+import { sortRequestsReferralFirst } from "./requests";
 import {
   canApproveStage,
   canSubmitStage,
@@ -31,13 +34,16 @@ import type {
   Ledger,
   Member,
   MemberRequest,
+  MessageLogEntry,
   Payment,
   PoolNote,
+  PublicRequestStatus,
   StageApproval,
   StageSubmission,
   Staff,
   TimelineEvent,
 } from "./types";
+import { isCompleteTwelveMonthPeriod, methodFactor, METHOD_UNCERTAINTY_PCT } from "./method-factors";
 
 export interface Db {
   staff: Staff[];
@@ -54,6 +60,7 @@ export interface Db {
   pools: Array<{ fy: string; status: string; cut_off: string }>;
   certificates: Certificate[];
   activity: ActivityRow[];
+  messages: MessageLogEntry[];
   themes: Record<string, "removals" | "community" | "balanced">;
 }
 
@@ -76,6 +83,7 @@ function freshDb(): Db {
     pools: structuredClone(seed.POOLS).map((p) => ({ fy: p.fy, status: p.status, cut_off: p.cut_off })),
     certificates: structuredClone(seed.CERTIFICATES),
     activity: structuredClone(seed.ACTIVITY),
+    messages: [],
     themes: { "m-001": "removals", "m-002": "balanced", "m-003": "balanced" },
   };
 }
@@ -83,7 +91,12 @@ function freshDb(): Db {
 function read(): Db {
   try {
     const raw = fs.readFileSync(DATA_FILE, "utf8");
-    return JSON.parse(raw) as Db;
+    const parsed = JSON.parse(raw) as Db;
+    if (!Array.isArray(parsed.messages)) parsed.messages = [];
+    for (const r of parsed.requests ?? []) {
+      if (!r.status_token) r.status_token = crypto.randomUUID();
+    }
+    return parsed;
   } catch {
     const db = freshDb();
     write(db);
@@ -193,9 +206,14 @@ export async function timeline(memberId: string): Promise<TimelineEvent[]> {
 export async function ledgerFor(memberId: string): Promise<Ledger | null> {
   const db = read();
   const published = db.ledgers
-    .filter((l) => l.member_id === memberId && (l.status === "published" || l.status === "superseded"))
+    .filter((l) => l.member_id === memberId && ["with_member", "published", "superseded"].includes(l.status))
     .sort((a, b) => b.version - a.version);
   return published[0] ? hydrate(published[0]) : null;
+}
+
+export async function adminLedgerFor(memberId: string): Promise<Ledger | null> {
+  const rows = read().ledgers.filter((row) => row.member_id === memberId).sort((a, b) => b.version - a.version);
+  return rows[0] ? hydrate(rows[0]) : null;
 }
 
 export async function ledgerById(id: string): Promise<Ledger | null> {
@@ -203,12 +221,128 @@ export async function ledgerById(id: string): Promise<Ledger | null> {
   return l ? hydrate(l) : null;
 }
 
+export async function saveLedgerCalculation(input: {
+  ledgerId: string;
+  enteredBy: string;
+  staffId?: string;
+  periodStart: string;
+  periodEnd: string;
+  lines: Array<{ label: string; category: string; activity: number; unit: string; factorKey: string; dataClass: "A" | "B" | "C" | "D"; source: string; excluded?: boolean; reperformed?: boolean }>;
+}): Promise<Ledger> {
+  const db = read();
+  const ledger = db.ledgers.find((row) => row.id === input.ledgerId);
+  if (!ledger) throw new Error("Ledger not found.");
+  if (["with_member", "published", "superseded"].includes(ledger.status)) throw new Error("A ledger sent to a member or already published is immutable. Create a new version to correct it.");
+  if (!input.lines.length || input.lines.length > 100) throw new Error("Add between 1 and 100 calculation lines.");
+  if (!isCompleteTwelveMonthPeriod(input.periodStart, input.periodEnd)) throw new Error("Choose one continuous period of twelve complete calendar months.");
+  ledger.period_start = input.periodStart;
+  ledger.period_end = input.periodEnd;
+  const now = new Date().toISOString();
+  ledger.method_version = "PRAN Personal Footprint Method v1.1 (internal implementation)";
+  ledger.factor_set = "PRAN Method v1 factor transcription (draft, not independently reviewed)";
+  ledger.lines = input.lines.map((row, index) => {
+    const factor = methodFactor(row.factorKey);
+    if (!factor) throw new Error(`Unknown factor on line ${index + 1}.`);
+    if (!["A", "B", "C", "D"].some((value) => value === row.dataClass)) throw new Error(`Choose a valid evidence class on line ${index + 1}.`);
+    if (!Number.isFinite(row.activity) || row.activity < 0 || row.activity > 1e12) throw new Error(`Activity must be a finite non-negative value on line ${index + 1}.`);
+    const factorActivityUnit = factor.unit.split("/")[1];
+    if (!row.label.trim() || !row.category.trim() || !row.unit.trim() || row.unit !== factorActivityUnit || !row.source.trim() || row.source.length > 500) throw new Error(`Complete the label, matching activity unit, and evidence/source on line ${index + 1}.`);
+    const directTonnes = factor.unit.startsWith("tCO2e/");
+    const tco2e = row.activity * factor.value / (directTonnes ? 1 : 1000);
+    if (!Number.isFinite(tco2e)) throw new Error(`Calculation overflow on line ${index + 1}.`);
+    return {
+      id: crypto.randomUUID(), ledger_id: ledger.id, category: row.category.trim(), label: row.label.trim(),
+      activity_value: row.activity, activity_unit: row.unit, factor_key: factor.key, tco2e: Math.round(tco2e * 1000) / 1000,
+      data_class: row.dataClass, source_kind: "manual" as const, source_ref: row.source.trim(), source_label: row.source.trim(),
+      entered_by: input.enteredBy, entered_on: now.slice(0, 10), uncertainty_pct: METHOD_UNCERTAINTY_PCT[row.dataClass], is_excluded: Boolean(row.excluded),
+      reperformed: Boolean(row.reperformed),
+    };
+  });
+  ledger.checked_by = "Not independently checked";
+  const result = hydrate(ledger);
+  const index = db.ledgers.findIndex((row) => row.id === ledger.id);
+  db.ledgers[index] = result;
+  write(db);
+  return result;
+}
+
+export async function createLedgerDraft(input: { memberId: string; staffId: string; staffName: string }): Promise<Ledger> {
+  const db = read();
+  const member = db.members.find((row) => row.id === input.memberId);
+  if (!member) throw new Error("Member not found.");
+  const previous = db.ledgers.filter((row) => row.member_id === member.id && row.fy === member.fy_pool);
+  const ledger: Ledger = {
+    id: crypto.randomUUID(), member_id: member.id, fy: member.fy_pool,
+    version: Math.max(0, ...previous.map((row) => row.version)) + 1,
+    period_start: null, period_end: null,
+    status: "draft", method_version: "PRAN Personal Footprint Method v1.1 (internal implementation)",
+    factor_set: "PRAN Method v1 factor transcription (draft, not independently reviewed)",
+    total_tco2e: 0, margin_tco2e: 0, credit_need_tco2e: 0, published_at: null, published_by: null,
+    prepared_by: input.staffName, checked_by: "Not independently checked", content_hash: "",
+    limitations: ["Method v1 is a draft; factors and class tolerances are not independently reviewed."],
+    lines: [], assumptions: [], exclusions: [],
+  };
+  db.ledgers.push(ledger); write(db); return ledger;
+}
+
+export async function reviewLedgerDraft(input: { ledgerId: string; reviewerId: string; reviewerName: string }): Promise<void> {
+  const db = read();
+  const ledger = db.ledgers.find((row) => row.id === input.ledgerId);
+  if (!ledger || !["draft", "in_review"].includes(ledger.status)) throw new Error("Only an unpublished draft can be reviewed.");
+  const errors = ledgerReviewErrors(ledger, input.reviewerName);
+  if (errors.length) throw new Error(errors.join(" "));
+  ledger.checked_by = input.reviewerName;
+  ledger.status = "in_review";
+  write(db);
+}
+
+export async function publishLedger(input: { ledgerId: string; staffId: string; staffName: string }): Promise<void> {
+  const db = read();
+  const ledger = db.ledgers.find((row) => row.id === input.ledgerId);
+  if (!ledger || !["draft", "in_review"].includes(ledger.status)) throw new Error("Only a reviewed draft can be published.");
+  const errors = ledgerReviewErrors(ledger);
+  if (errors.length || ledger.checked_by.trim().toLowerCase() === ledger.prepared_by.trim().toLowerCase()) throw new Error([...errors, "A different staff reviewer must sign off this draft."].join(" "));
+  ledger.status = "with_member";
+  logTimeline(db, ledger.member_id, "ledger", `Footprint estimate ready for member review, version ${ledger.version}: ${ledger.total_tco2e.toFixed(3)} tonnes.`, true);
+  write(db);
+}
+
 export async function allLedgers(): Promise<Ledger[]> {
   return read().ledgers.map(hydrate);
 }
 
 export async function requests(): Promise<MemberRequest[]> {
-  return read().requests.slice().sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return sortRequestsReferralFirst(read().requests);
+}
+
+export async function requestById(id: string): Promise<MemberRequest | null> {
+  return read().requests.find((r) => r.id === id) ?? null;
+}
+
+export async function requestByToken(token: string): Promise<PublicRequestStatus | null> {
+  const cleanToken = token.trim();
+  if (!cleanToken) return null;
+  const db = read();
+  const req = db.requests.find((r) => r.status_token === cleanToken);
+  if (!req) return null;
+  const memberOpened = db.members.some((m) => m.email.toLowerCase() === req.email.toLowerCase());
+  return {
+    id: req.id,
+    name: req.name,
+    plan_interest: req.plan_interest,
+    contact_pref: req.contact_pref,
+    has_referral: Boolean(req.invited_by && req.invited_by.trim()),
+    decision: req.decision,
+    decided_at: req.decided_at,
+    created_at: req.created_at,
+    member_opened: memberOpened,
+  };
+}
+
+export async function messagesForRequest(requestId: string): Promise<MessageLogEntry[]> {
+  return read()
+    .messages.filter((m) => m.request_id === requestId)
+    .sort((a, b) => b.sent_at.localeCompare(a.sent_at));
 }
 
 export async function activity(): Promise<ActivityRow[]> {
@@ -335,9 +469,9 @@ export async function readiness(memberId: string, stage: string): Promise<Readin
   }
   if (stage === "footprint") {
     const ledger = db.ledgers.find(
-      (l) => l.member_id === memberId && l.status === "published",
+      (l) => l.member_id === memberId && ["with_member", "published"].includes(l.status),
     );
-    if (!ledger) return { ok: false, reason: "PRAN has not published your footprint yet." };
+    if (!ledger) return { ok: false, reason: "PRAN has not sent your estimate for review yet." };
     const open = ledger.assumptions.filter((a) => a.status === "open");
     return open.length === 0
       ? { ok: true, reason: "" }
@@ -374,6 +508,13 @@ export async function submitStage(
     submitted_at: nowIso(),
     note: note && note.trim() ? note.trim() : null,
   });
+  if (stage === "intake") {
+    const intakeRow = db.intakes.find((i) => i.member_id === memberId);
+    if (intakeRow) {
+      intakeRow.status = "submitted";
+      intakeRow.submitted_at = nowIso();
+    }
+  }
   const member = db.members.find((m) => m.id === memberId);
   logActivity(db, member?.full_name ?? "Member", member?.member_no ?? null, `${stage} submitted`, "Awaiting approval");
   logTimeline(db, memberId, stage, "Sent to PRAN for approval.");
@@ -385,6 +526,7 @@ export async function approveStage(
   memberId: string,
   toStage: "documents" | "footprint" | "certificate",
   staffName: string,
+  staffId: string,
   note: string | null,
 ): Promise<GateResult> {
   const db = read();
@@ -394,6 +536,10 @@ export async function approveStage(
 
   const gate = canApproveStage(toStage, { memberStage, submissions, approvals });
   if (!gate.ok) return gate;
+  const readyLedger = toStage === "certificate"
+    ? db.ledgers.filter((row) => row.member_id === memberId && row.status === "with_member").sort((a, b) => b.version - a.version)[0]
+    : undefined;
+  if (toStage === "certificate" && !readyLedger) return { ok: false, code: "nothing_submitted", reason: "Send a calculated estimate for member review before completing this step." };
 
   db.approvals.push({
     id: newId("apr"),
@@ -404,9 +550,15 @@ export async function approveStage(
     approved_at: nowIso(),
     note: note && note.trim() ? note.trim() : null,
   });
+  if (toStage === "certificate" && readyLedger) {
+    readyLedger.status = "published";
+    readyLedger.published_at = nowIso();
+    readyLedger.published_by = staffName;
+  }
   const member = db.members.find((m) => m.id === memberId);
   logActivity(db, staffName, member?.member_no ?? null, `Approved: ${memberStage} → ${toStage}`, note ?? "Stage opened");
   logTimeline(db, memberId, "approval", `PRAN approved the previous step. The next step is open.`);
+  void staffId;
   write(db);
   return { ok: true, code: "ok" };
 }
@@ -464,6 +616,46 @@ export async function markDocumentUnavailable(docId: string, memberId: string): 
   return { ok: true, code: "ok" };
 }
 
+export async function documentReceived(docId: string, memberId: string, storagePath: string): Promise<GateResult> {
+  const db = read();
+  const doc = db.documents.find((row) => row.id === docId && row.member_id === memberId);
+  if (!doc || !["requested", "rejected"].includes(doc.status)) return { ok: false, code: "nothing_submitted", reason: "That document is not open for upload." };
+  doc.status = "received";
+  doc.storage_path = storagePath;
+  doc.uploaded_at = nowIso();
+  doc.note = null;
+  write(db);
+  return { ok: true, code: "ok" };
+}
+
+export async function updateDocumentReview(input: { docId: string; status: "verified" | "rejected"; staffId: string; staffName: string; note?: string }): Promise<GateResult> {
+  const db = read();
+  const doc = db.documents.find((row) => row.id === input.docId);
+  if (!doc || doc.status !== "received" || !doc.storage_path) return { ok: false, code: "nothing_submitted", reason: "Only a received private file can be reviewed." };
+  if (input.status === "rejected" && !input.note?.trim()) return { ok: false, code: "nothing_submitted", reason: "Tell the member what needs correcting." };
+  doc.status = input.status;
+  doc.verified_at = nowIso();
+  doc.verified_by = input.staffName;
+  doc.note = input.status === "rejected" ? input.note!.trim().slice(0, 500) : null;
+  write(db);
+  return { ok: true, code: "ok" };
+}
+
+export async function scheduleInterview(input: { memberId: string; scheduledAt: string; duration: number; mode: string; details: string; staffId: string; staffName: string }): Promise<void> {
+  const db = read();
+  const member = db.members.find((row) => row.id === input.memberId);
+  if (!member) throw new Error("Member not found.");
+  const at = new Date(input.scheduledAt);
+  if (!Number.isFinite(at.getTime()) || at.getTime() <= Date.now()) throw new Error("Choose an interview time in the future.");
+  if (![50, 60].includes(input.duration) || !["video", "phone", "in-person"].includes(input.mode)) throw new Error("Choose a valid duration and interview format.");
+  if (!input.details.trim()) throw new Error("Add the meeting link, phone instructions or venue.");
+  const details = input.details.trim().slice(0, 500);
+  const message = `Lifestyle interview scheduled for ${at.toISOString()} (${input.duration} minutes, ${input.mode}). ${details}`;
+  db.messages.push({ id: newId("msg"), member_id: member.id, request_id: null, channel: "email", subject: "Your PRAN lifestyle interview", body: message, sent_at: nowIso(), sent_by: input.staffName });
+  logTimeline(db, member.id, "interview", `Lifestyle interview scheduled for ${at.toISOString()} (${input.duration} minutes, ${input.mode}).`, true);
+  write(db);
+}
+
 export async function confirmAssumption(
   assumptionId: string,
   memberId: string,
@@ -471,9 +663,9 @@ export async function confirmAssumption(
 ): Promise<GateResult> {
   const db = read();
   const ledger = db.ledgers.find(
-    (l) => l.member_id === memberId && l.status === "published" && l.assumptions.some((a) => a.id === assumptionId),
+    (l) => l.member_id === memberId && l.status === "with_member" && l.assumptions.some((a) => a.id === assumptionId),
   );
-  if (!ledger) return { ok: false, code: "nothing_submitted", reason: "That assumption is not on your published footprint." };
+  if (!ledger) return { ok: false, code: "nothing_submitted", reason: "That assumption is not on the estimate PRAN sent for your review." };
   const assumption = ledger.assumptions.find((a) => a.id === assumptionId) as Assumption;
   assumption.status = action;
   assumption.confirmed_at = nowIso();
@@ -582,6 +774,13 @@ export async function createMember(
     return { ok: false, reason: "The reserve and the fee have to add up to the amount received." };
   }
   const db = read();
+  if (!input.requestId) return { ok: false, reason: "A membership request must be accepted before opening an account." };
+  const acceptedRequest = db.requests.find((r) => r.id === input.requestId);
+  if (!acceptedRequest || acceptedRequest.decision !== "accepted") return { ok: false, reason: "Only an accepted membership request can be opened." };
+  if (acceptedRequest.email.toLowerCase() !== input.email.trim().toLowerCase()) return { ok: false, reason: "The member email must match the accepted request." };
+  if (db.staff.some((s) => s.email.toLowerCase() === input.email.trim().toLowerCase() && s.active)) {
+    return { ok: false, reason: "That email belongs to a PRAN staff account. Staff and member accounts must stay separate." };
+  }
   if (db.members.some((m) => m.email.toLowerCase() === input.email.trim().toLowerCase())) {
     return { ok: false, reason: "That email already has a member account." };
   }
@@ -629,17 +828,15 @@ export async function createMember(
     started_at: nowIso(),
     submitted_at: null,
     version: 1,
-    answers: [],
+    answers: PRE_INTERVIEW_QUESTIONS.map((q) => ({
+      question_code: q.code,
+      section: q.section,
+      prompt: q.prompt,
+      value: null,
+      data_class: q.cls,
+      answered_at: null,
+    })),
   });
-
-  if (input.requestId) {
-    const req = db.requests.find((r) => r.id === input.requestId);
-    if (req) {
-      req.decision = "accepted";
-      req.decided_by = input.staffName;
-      req.decided_at = nowIso();
-    }
-  }
 
   const no = String(member.member_no).padStart(3, "0");
   logActivity(db, input.staffName, member.member_no, "Member created", `Number ${no} issued after payment`);
@@ -648,10 +845,58 @@ export async function createMember(
   return { ok: true, member };
 }
 
+export async function createRequest(input: {
+  name: string;
+  email: string;
+  phone: string;
+  city: string | null;
+  plan_interest: MemberRequest["plan_interest"];
+  contact_pref: MemberRequest["contact_pref"];
+  invited_by: string | null;
+  note: string | null;
+  mail_state: "sent" | "failed";
+}): Promise<MemberRequest> {
+  const db = read();
+  const createdAt = nowIso();
+  const req: MemberRequest = {
+    id: newId("req"),
+    name: input.name.trim(),
+    email: input.email.trim().toLowerCase(),
+    phone: input.phone.trim(),
+    city: input.city?.trim() || null,
+    plan_interest: input.plan_interest,
+    contact_pref: input.contact_pref,
+    invited_by: input.invited_by?.trim() || null,
+    note: input.note?.trim() || null,
+    consent_at: createdAt,
+    mail_state: input.mail_state,
+    decision: "pending",
+    decided_by: null,
+    decided_at: null,
+    decision_note: null,
+    status_token: crypto.randomUUID(),
+    created_at: createdAt,
+  };
+  db.requests.push(req);
+  const referralDetail = req.invited_by ? `Referred by ${req.invited_by}` : "No referral listed";
+  logActivity(db, req.name, null, "Request received", referralDetail);
+  write(db);
+  return req;
+}
+
+export async function updateRequestMailState(requestId: string, mailState: "sent" | "failed"): Promise<void> {
+  const db = read();
+  const req = db.requests.find((r) => r.id === requestId);
+  if (!req) return;
+  req.mail_state = mailState;
+  write(db);
+}
+
 export async function decideRequest(
   requestId: string,
   decision: "accepted" | "declined",
   staffName: string,
+  note?: string | null,
 ): Promise<GateResult> {
   const db = read();
   const req = db.requests.find((r) => r.id === requestId);
@@ -659,7 +904,37 @@ export async function decideRequest(
   req.decision = decision;
   req.decided_by = staffName;
   req.decided_at = nowIso();
+  req.decision_note = note?.trim() || null;
   logActivity(db, staffName, null, `Request ${decision}`, req.name);
   write(db);
   return { ok: true, code: "ok" };
+}
+
+export async function logMessage(input: {
+  requestId?: string | null;
+  memberId?: string | null;
+  channel: "whatsapp" | "email" | "call";
+  subject?: string | null;
+  body: string;
+  staffName: string;
+}): Promise<MessageLogEntry> {
+  const db = read();
+  const entry: MessageLogEntry = {
+    id: newId("msg"),
+    member_id: input.memberId ?? null,
+    request_id: input.requestId ?? null,
+    channel: input.channel,
+    subject: input.subject ?? null,
+    body: input.body,
+    sent_at: nowIso(),
+    sent_by: input.staffName,
+  };
+  db.messages.push(entry);
+  const target =
+    input.requestId
+      ? db.requests.find((r) => r.id === input.requestId)?.name ?? "Requester"
+      : db.members.find((m) => m.id === input.memberId)?.full_name ?? "Member";
+  logActivity(db, input.staffName, null, `Coordinated via ${input.channel}`, target);
+  write(db);
+  return entry;
 }

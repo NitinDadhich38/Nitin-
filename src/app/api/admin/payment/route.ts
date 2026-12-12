@@ -1,5 +1,5 @@
 import { json, readJson, refusal, staffCaller } from "@/lib/membership/api";
-import * as store from "@/lib/membership/local-store";
+import * as store from "@/lib/membership/store";
 import type { Payment } from "@/lib/membership/types";
 
 /** Records money that arrived. Append-only: a mistake is a reversing row. */

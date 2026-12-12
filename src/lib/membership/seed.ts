@@ -10,6 +10,7 @@
  * from a real Supabase project changes nothing above it.
  */
 
+import { INTAKE_QUESTIONS as PRE_INTERVIEW_QUESTIONS } from "./intake-questions";
 import type {
   ActivityRow,
   Assumption,
@@ -231,6 +232,8 @@ export const REQUESTS: MemberRequest[] = [
     decision: "pending",
     decided_by: null,
     decided_at: null,
+    decision_note: null,
+    status_token: "11111111-1111-4111-8111-111111111101",
     created_at: "2026-12-04T11:20:00+05:30",
   },
   {
@@ -248,6 +251,8 @@ export const REQUESTS: MemberRequest[] = [
     decision: "pending",
     decided_by: null,
     decided_at: null,
+    decision_note: null,
+    status_token: "11111111-1111-4111-8111-111111111102",
     created_at: "2026-12-06T09:02:00+05:30",
   },
   {
@@ -265,6 +270,8 @@ export const REQUESTS: MemberRequest[] = [
     decision: "pending",
     decided_by: null,
     decided_at: null,
+    decision_note: null,
+    status_token: "11111111-1111-4111-8111-111111111103",
     created_at: "2026-12-09T17:45:00+05:30",
   },
 ];
@@ -432,12 +439,38 @@ function intakeFor(memberId: string, answers: Record<string, string>, status: "d
   };
 }
 
+function preInterviewIntakeFor(
+  memberId: string,
+  answers: Record<string, string>,
+  status: "draft" | "submitted",
+  started: string,
+  submitted: string | null,
+): Intake {
+  return {
+    id: `intake-${memberId}`,
+    member_id: memberId,
+    fy: FY,
+    status,
+    started_at: started,
+    submitted_at: submitted,
+    version: 1,
+    answers: PRE_INTERVIEW_QUESTIONS.map((q) => ({
+      question_code: q.code,
+      section: q.section,
+      prompt: q.prompt,
+      value: answers[q.code] ?? null,
+      data_class: q.cls,
+      answered_at: answers[q.code] ? started : null,
+    })),
+  };
+}
+
 export const INTAKES: Intake[] = [
   intakeFor("m-001", { H1: "Five.", H2: "One home.", H3: "About 5,500 units a month.", T1: "About ninety flights, mostly long haul.", T3: "Four cars.", E1: "A wedding in November, 250 guests.", F1: "Yes.", R1: "Name and number." }, "submitted", "2026-10-03T10:00:00+05:30", "2026-10-06T18:10:00+05:30"),
   intakeFor("m-002", { H1: "Three.", H2: "One home in Mumbai.", H3: "About 3,900 units a month.", T1: "About sixty flights.", T3: "Two cars.", E1: "A launch party, 120 guests.", F1: "Mostly vegetarian.", R1: "Number only." }, "submitted", "2026-10-20T09:00:00+05:30", "2026-10-23T20:15:00+05:30"),
   intakeFor("m-003", INTAKE_ANSWERS_003, "submitted", "2026-11-15T08:30:00+05:30", "2026-11-18T19:22:00+05:30"),
   intakeFor("m-004", { H1: "Two.", H2: "A rented flat in Chennai.", H3: "About 1,100 units a month.", T1: "Six flights, all domestic.", T3: "One car.", E1: "No event.", F1: "Yes, occasionally.", R1: "Number only." }, "submitted", "2026-11-29T09:00:00+05:30", "2026-12-02T10:30:00+05:30"),
-  intakeFor("m-005", { H1: "Four." }, "draft", "2026-12-09T20:00:00+05:30", null),
+  preInterviewIntakeFor("m-005", { P2_HOUSEHOLD: "Four." }, "draft", "2026-12-09T20:00:00+05:30", null),
 ];
 
 export const DOCUMENTS: DocumentRow[] = [

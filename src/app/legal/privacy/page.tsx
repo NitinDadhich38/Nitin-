@@ -7,35 +7,11 @@ import { ReadingProgress } from "@/components/resources/reading-progress";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "What personal data PRAN collects, why it is collected, how it is stored, and the rights you have over it.",
+    "How PRAN collects and uses information for internal platform, marketplace, and membership operations.",
 };
 
-/**
- * ⚠️⚠️ LAWYER REVIEW NEEDED BEFORE LAUNCH — and before ANY personal data is
- * collected in production, which includes the first live contact-form
- * submission. Expanded 2026-08-09 against a review checklist.
- *
- * India's DPDP Act 2023 requires several things the previous version simply
- * did not have, each now added: a named GRIEVANCE OFFICER (the Act makes this
- * mandatory and it is currently a placeholder), stated RETENTION PERIODS,
- * disclosure of CROSS-BORDER PROCESSING (this app runs on Vercel/Supabase/
- * Resend — all outside India), the right to WITHDRAW CONSENT and to NOMINATE,
- * a BREACH-NOTIFICATION commitment, and a children's-data position.
- *
- * FOUNDER MUST SUPPLY: grievance officer name + email; and confirm the three
- * retention periods, which are placeholders chosen as common practice, not
- * derived from PRAN's actual obligations.
- *
- * NOT YET DISCLOSED, deliberately: the processors are described by function
- * rather than named. Counsel should decide whether to name Vercel, Supabase,
- * Razorpay and Resend explicitly — naming is friendlier and increasingly
- * expected, but it commits us to updating this page on every vendor change.
- *
- * ⚠️ IF ON-PLATFORM KYC IS EVER BUILT, this policy is not sufficient. ID
- * documents are a different sensitivity class and need their own basis,
- * retention rule, and access control. See PRD section 5.
- */
-const LAST_UPDATED = "9 August 2026";
+// Draft for qualified privacy counsel review before production use.
+const LAST_UPDATED = "12 December 2026";
 
 export default function PrivacyPage() {
   return (
@@ -45,127 +21,109 @@ export default function PrivacyPage() {
         image={pageImages.legalHero}
         eyebrow="Legal"
         title="Privacy Policy"
-        sub="What we collect, why we collect it, and what you can ask us to do with it."
+        sub="What information is collected, why it is used, and how to contact us about it."
         meta={`Last updated ${LAST_UPDATED}`}
       />
       <Prose>
         <Callout>
-          <strong>Plain-English summary.</strong> Prepared in line with
-          India&rsquo;s DPDP Act and, where relevant, GDPR. Terms and
-          conditions applied.
+          <strong>Summary.</strong> Information you provide is used for PRAN&rsquo;s
+          internal operations: reviewing business verification and membership
+          requests, administering accounts, preparing private estimates,
+          supporting transactions, and protecting the service. We do not sell
+          personal information or use it to build advertising profiles.
         </Callout>
 
-        <h2>What we collect</h2>
+        <h2>Information collected</h2>
+        <p>Depending on how you use PRAN, information may include:</p>
         <ul>
           <li>
-            <strong>Contact details</strong> you submit — name, email,
-            organisation, and the message you send us.
+            <strong>Enquiries and requests:</strong> name, contact details,
+            preferences, messages, and information you choose to provide.
           </li>
           <li>
-            <strong>Transaction details</strong> — purchase requests, registry
-            account identifiers, and records of credits purchased and retired.
+            <strong>Business verification:</strong> business and representative
+            details, ownership or authority information, and documents submitted
+            for review.
           </li>
           <li>
-            <strong>Technical data</strong> — basic request logs needed to
-            operate and secure the service.
+            <strong>Personal membership:</strong> membership request answers,
+            interview and follow-up information, account details, and any
+            personal inputs or supporting material you choose to provide for an
+            internal estimate.
+          </li>
+          <li>
+            <strong>Transactions and accounts:</strong> relevant order,
+            registry, payment-status, support, and account records.
+          </li>
+          <li>
+            <strong>Technical and security data:</strong> basic device, log, and
+            activity information needed to operate, troubleshoot, and protect
+            the service.
           </li>
         </ul>
 
-        <h2>Why we collect it</h2>
+        <h2>How information is used</h2>
         <p>
-          To respond to enquiries, to execute and verify transactions, to issue
-          certificates, and to meet record-keeping obligations that apply to
-          carbon market transactions.
+          Information is used for PRAN&rsquo;s internal business operations,
+          including to respond to enquiries; review and verify requests; conduct
+          membership interviews and administer member accounts; prepare and
+          maintain internal estimates; facilitate requested marketplace
+          activity; provide support; keep necessary records; and detect fraud,
+          abuse, or security incidents. Access is limited to people and systems
+          that need the information for those purposes.
         </p>
 
-        <h2>What we do not do</h2>
+        <h2>Service providers and required disclosures</h2>
         <p>
-          We do not sell personal data. We do not use your data to build
-          advertising profiles.
+          The service relies on hosting, database, file storage, email, and other
+          technical providers. They may process information needed to provide
+          their services to PRAN, under their applicable terms and safeguards.
+          Information may also be disclosed when required by law, to respond to
+          valid legal process, or to protect people, accounts, and the service.
+          PRAN does not sell personal information, use it for third-party
+          advertising, or publish private request materials as public content.
         </p>
 
-        <h2>Storage and processors</h2>
+        <h2>Storage and retention</h2>
         <p>
-          Data is stored with infrastructure providers used to operate the
-          platform, including our database, email, and payment processors. Each
-          processor receives only the data required to perform its function.
+          Information is stored using the systems needed to operate the service.
+          It is kept only for as long as reasonably needed for the purposes
+          described here, to maintain requested accounts and records, resolve
+          disputes, enforce applicable terms, and meet legal obligations. The
+          period depends on the type of information and why it was collected.
+          When it is no longer needed, it is deleted or otherwise disposed of
+          using reasonable procedures, subject to backups and legal holds.
         </p>
 
-        <h2>Where your data is processed</h2>
+        <h2>Security</h2>
         <p>
-          The platform runs on infrastructure hosted outside India, and some of
-          our processors store or process data outside India. Where that
-          happens we rely on contractual protections with each processor. If
-          you need to know the specific location for a given category of data,
-          ask us and we will tell you.
+          Reasonable technical and organisational safeguards are used to protect
+          information. No online service or transmission can be guaranteed
+          completely secure. Please contact us promptly if you believe your
+          account or information has been exposed.
         </p>
 
-        <h2>How long we keep it</h2>
-        <ul>
-          <li>
-            <strong>Enquiries that do not become transactions</strong> —
-            [<em>24 months</em>] from last contact, then deleted.
-          </li>
-          <li>
-            <strong>Transaction and certificate records</strong> — retained for
-            the period required by applicable tax, accounting, and carbon-market
-            record-keeping rules. These cannot be deleted on request while that
-            obligation runs.
-          </li>
-          <li>
-            <strong>Technical logs</strong> — [<em>90 days</em>], unless
-            retained longer for a specific security investigation.
-          </li>
-        </ul>
-
-        <h2>Cookies and analytics</h2>
+        <h2>Your choices and requests</h2>
         <p>
-          We use only what is needed to operate and secure the site. We do not
-          use advertising or cross-site tracking cookies. If we add analytics we
-          will update this page before doing so.
-        </p>
-
-        <h2>Your rights</h2>
-        <p>Subject to the retention rules above, you may ask us to:</p>
-        <ul>
-          <li>give you access to the personal data we hold about you;</li>
-          <li>correct or complete data that is wrong or out of date;</li>
-          <li>delete data we no longer have a lawful reason to keep;</li>
-          <li>
-            withdraw a consent you previously gave — this does not affect
-            processing already carried out;
-          </li>
-          <li>
-            nominate someone to exercise these rights on your behalf if you are
-            unable to.
-          </li>
-        </ul>
-        <p>
-          We will respond within [<em>30 days</em>]. If you are not satisfied
-          with our response, you may complain to the Data Protection Board of
-          India.
-        </p>
-
-        <h2>If something goes wrong</h2>
-        <p>
-          If a personal data breach occurs, we will notify the Data Protection
-          Board and affected individuals as required, without undue delay, and
-          tell you what happened and what we are doing about it.
+          You may contact us to ask about, correct, or request deletion of
+          personal information, or to withdraw a permission where processing is
+          based on that permission. Some records may need to be retained or
+          processed to operate an account, complete a requested service, address
+          security, or meet legal obligations. We will review and respond to
+          requests under applicable law.
         </p>
 
         <h2>Children</h2>
         <p>
-          The platform is not directed at children and we do not knowingly
-          collect their data. If you believe a child has given us personal data,
-          contact us and we will delete it.
+          Personal membership is intended for adults. Please do not submit
+          information about a child unless it is necessary and you are legally
+          authorised to do so. Contact us if you believe information was
+          submitted improperly.
         </p>
 
-        <h2>Grievance contact</h2>
+        <h2>Contact</h2>
         <p>
-          Questions, requests, or complaints about how we handle personal data
-          go to our grievance officer:{" "}
-          [<em>name and email to be inserted</em>]. General privacy questions:{" "}
-          <a href="/contact">contact PRAN</a>.
+          For privacy questions or requests, email <a href="mailto:contact@pranapp.in">contact@pranapp.in</a>.
         </p>
       </Prose>
     </>

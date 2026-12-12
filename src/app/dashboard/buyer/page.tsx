@@ -186,11 +186,6 @@ export default function BuyerDashboardPage() {
                 Explore Marketplace <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </Link>
-            <Link href="/calculator">
-              <Button variant="secondary" size="lg">
-                Calculate Footprint
-              </Button>
-            </Link>
           </div>
         </div>
       </div>

@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 
 import { AdminPage } from "@/components/admin/admin-page";
 import { ActionForm } from "@/components/membership/action-form";
+import { StartLedgerButton } from "@/components/admin/start-ledger-button";
+import { InterviewScheduler } from "@/components/admin/interview-scheduler";
 import { Panel, Pill, RuleList, SectionLabel, Stat } from "@/components/membership/ui";
 import { getStaffContext } from "@/lib/membership/access";
 import { date, dateTime, inr, memberNo, t } from "@/lib/membership/format";
@@ -18,9 +20,10 @@ export default async function MemberAdminPage({ params }: { params: { no: string
   const member = await store.memberByNo(Number(params.no));
   if (!member) notFound();
 
-  const [state, ledger, docs, pays, intakeRow] = await Promise.all([
+  const [state, ledger, adminLedger, docs, pays, intakeRow] = await Promise.all([
     store.stageState(member.id),
     store.ledgerFor(member.id),
+    store.adminLedgerFor(member.id),
     store.documents(member.id),
     store.payments(member.id),
     store.intake(member.id),
@@ -124,14 +127,15 @@ export default async function MemberAdminPage({ params }: { params: { no: string
                   </Link>
                 </li>
               ))}
-              {ledger && (
+              {adminLedger && (
                 <li>
-                  <Link href={`/admin/ledgers/${ledger.id}/worksheet`} className="text-pran-forest underline underline-offset-4">
-                    Calculation worksheet
+                  <Link href={`/admin/ledgers/${adminLedger.id}/worksheet`} className="text-pran-forest underline underline-offset-4">
+                    {adminLedger.status === "draft" ? `Continue calculation draft v${adminLedger.version}` : `Latest calculation worksheet v${adminLedger.version}`}
                   </Link>
                 </li>
               )}
             </ul>
+            {adminLedger?.status !== "draft" && <StartLedgerButton memberId={member.id} />}
             {intakeRow && (
               <p className="mt-3 text-[12px] text-pran-forest/50">
                 Intake: {intakeRow.answers.filter((a) => a.value).length} of {intakeRow.answers.length} answered,{" "}
@@ -139,6 +143,13 @@ export default async function MemberAdminPage({ params }: { params: { no: string
               </p>
             )}
           </Panel>
+          {stage === "footprint" && adminLedger?.status !== "with_member" && adminLedger?.status !== "published" && (
+            <Panel>
+              <SectionLabel>Lifestyle interview</SectionLabel>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-pran-forest/65">The document step is approved. Confirm a time from the member’s preferred slots, then the member receives an email and a timeline entry.</p>
+              <InterviewScheduler memberId={member.id} />
+            </Panel>
+          )}
         </div>
       </div>
     </AdminPage>

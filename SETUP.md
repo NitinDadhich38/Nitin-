@@ -1,4 +1,12 @@
-# PRAN membership: how to stand it up
+# PRAN membership: current deployment path
+
+> **Current app:** use the root Next.js/Node application and follow [HOSTEASY-DEPLOY.md](HOSTEASY-DEPLOY.md). The static app instructions below describe an earlier prototype and are retained as historical setup notes; they do not deploy the current member/admin journey.
+
+The current app requires a Node.js application runtime. It is packaged with `npm run build:hosteasy` as a standalone Node bundle. Do not follow the old static upload steps below for a live deployment.
+
+---
+
+# Historical static membership prototype setup
 
 The member area is a small static app in `membership-app/`. It has no server: it talks to Supabase
 directly from the browser, and the database is what protects one member from another. That is why

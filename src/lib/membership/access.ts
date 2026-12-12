@@ -77,9 +77,14 @@ export interface StaffContext {
 
 export async function getStaffContext(): Promise<StaffContext> {
   const staffId = await currentStaffId();
-  if (!staffId) redirect("/membership/sign-in?next=/admin/board");
+  if (!staffId) {
+    // If a signed-in member attempts to open an admin URL, send them back to their own account.
+    const memberId = await currentMemberId();
+    if (memberId) redirect("/membership/account");
+    redirect("/admin/sign-in");
+  }
   const staff = await store.staffById(staffId);
-  if (!staff || !staff.active) redirect("/membership/sign-in?next=/admin/board");
+  if (!staff || !staff.active) redirect("/admin/sign-in");
   return { staff };
 }
 

@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node server.js",
+    "build:hosteasy": "NEXT_PUBLIC_SITE_URL=https://pranglobal.com PRAN_BUILD_DIST_DIR=.next-hosteasy next build && NEXT_PUBLIC_SITE_URL=https://pranglobal.com PRAN_BUILD_DIST_DIR=.next-hosteasy node scripts/package-hosteasy.mjs",
     "lint": "next lint",
     "verify:imagery": "node scripts/verify-imagery.mjs"
   },

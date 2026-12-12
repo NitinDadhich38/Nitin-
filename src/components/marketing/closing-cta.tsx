@@ -15,8 +15,8 @@ export function ClosingCta() {
             Responsibility grows with success.
           </h2>
           <p className="mx-auto mt-5 max-w-[52ch] text-lg leading-relaxed text-white/70">
-            Explore verified projects, or talk to us about sourcing, reporting
-            and settlement for your organisation.
+            Explore registry-backed projects, or contact us about marketplace
+            access and transaction records.
           </p>
         </Reveal>
         <Reveal delay={0.12}>

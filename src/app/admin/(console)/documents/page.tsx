@@ -6,6 +6,7 @@ import { Panel, Pill, RuleList, Td, Th } from "@/components/membership/ui";
 import { getStaffContext } from "@/lib/membership/access";
 import { date, daysSince, memberNo } from "@/lib/membership/format";
 import * as store from "@/lib/membership/store";
+import { ActionForm } from "@/components/membership/action-form";
 
 export const metadata: Metadata = { title: "Documents", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export default async function DocumentsAdminPage() {
   const [docs, members] = await Promise.all([store.allDocuments(), store.listMembers()]);
   const byMember = new Map(members.map((m) => [m.id, m]));
   const rows = docs
-    .filter((d) => d.status === "requested" || d.status === "received" || d.status === "rejected")
+    .filter((d) => d.status !== "not_available")
     .sort((a, b) => a.due_at.localeCompare(b.due_at));
 
   return (
@@ -37,7 +38,7 @@ export default async function DocumentsAdminPage() {
     >
       <Panel>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse">
+          <table className="w-full min-w-[920px] border-collapse">
             <thead>
               <tr>
                 <Th>Member</Th>
@@ -46,6 +47,7 @@ export default async function DocumentsAdminPage() {
                 <Th>Due</Th>
                 <Th>Chases</Th>
                 <Th>State</Th>
+                <Th>Review / file</Th>
               </tr>
             </thead>
             <tbody>
@@ -60,12 +62,21 @@ export default async function DocumentsAdminPage() {
                       </Link>
                       <span className="block font-mono text-[11px] text-pran-forest/45">No. {m ? memberNo(m.member_no) : "—"}</span>
                     </Td>
-                    <Td>{d.label}</Td>
+                    <Td>
+                      {d.label}
+                      {d.storage_path && <a className="mt-1 block text-[11.5px] text-pran-forest underline underline-offset-4" href={`/api/admin/document/${d.id}/download`} target="_blank" rel="noreferrer">Open private file</a>}
+                    </Td>
                     <Td className="text-pran-forest/65">{d.period}</Td>
                     <Td className={late ? "whitespace-nowrap text-rose-700" : "whitespace-nowrap"}>{date(d.due_at)}</Td>
                     <Td className="tabular-nums">{d.chases}</Td>
                     <Td>
                       <Pill tone={d.status === "received" ? "wait" : d.status === "rejected" ? "stop" : "neutral"}>{d.status}</Pill>
+                    </Td>
+                    <Td>
+                      {d.status === "received" && d.storage_path ? <div className="flex min-w-[180px] flex-col gap-2">
+                        <ActionForm endpoint="/api/admin/document/review" payload={{ documentId: d.id, status: "verified" }} label="Verify file" pendingLabel="Saving…" className="[&_button]:h-8 [&_button]:px-3 [&_button]:text-[11px]" />
+                        <ActionForm endpoint="/api/admin/document/review" payload={{ documentId: d.id, status: "rejected" }} label="Request replacement" pendingLabel="Sending…" variant="quiet" fields={[{ name: "note", placeholder: "What needs correction?", required: true }]} className="[&_button]:h-8 [&_button]:px-3 [&_button]:text-[11px]" />
+                      </div> : <span className="text-pran-forest/40">—</span>}
                     </Td>
                   </tr>
                 );

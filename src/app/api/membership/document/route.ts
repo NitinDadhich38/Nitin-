@@ -1,5 +1,5 @@
 import { json, memberCaller, readJson, refusal } from "@/lib/membership/api";
-import * as store from "@/lib/membership/local-store";
+import * as store from "@/lib/membership/store";
 import { canOpenStage } from "@/lib/membership/stages";
 
 export async function POST(request: Request) {

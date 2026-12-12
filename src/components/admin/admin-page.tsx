@@ -19,9 +19,13 @@ export function AdminPage({
   rail?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  // Screen-specific guidance made the console noisy on mobile. Keep the page
+  // heading focused on the task and leave process policy in the runbook.
+  void line;
+  void rail;
   return (
-    <AdminShell staffName={ctx.staff.name} active={active} rail={rail} demo={demoMode()}>
-      <PageHead title={title} line={line} meta={meta} />
+    <AdminShell staffName={ctx.staff.name} active={active} demo={demoMode()}>
+      <PageHead title={title} meta={meta} />
       {children}
     </AdminShell>
   );

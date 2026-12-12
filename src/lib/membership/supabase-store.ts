@@ -20,7 +20,10 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-import { hydrate } from "./ledger";
+import { INTAKE_QUESTIONS as PRE_INTERVIEW_QUESTIONS } from "./intake-questions";
+import { hydrate, ledgerReviewErrors } from "./ledger";
+import { isCompleteTwelveMonthPeriod, METHOD_FACTORS, METHOD_UNCERTAINTY_PCT, methodFactor } from "./method-factors";
+import { sortRequestsReferralFirst } from "./requests";
 import {
   canApproveStage,
   canSubmitStage,
@@ -35,8 +38,10 @@ import type {
   Ledger,
   Member,
   MemberRequest,
+  MessageLogEntry,
   Payment,
   PoolNote,
+  PublicRequestStatus,
   StageApproval,
   StageSubmission,
   Staff,
@@ -188,6 +193,13 @@ export async function submitStage(
     .insert({ member_id: memberId, stage, note: note && note.trim() ? note.trim() : null });
   if (error) return { ok: false, code: "nothing_submitted", reason: error.message };
 
+  if (stage === "intake") {
+    await user()
+      .from("intake")
+      .update({ status: "submitted", submitted_at: new Date().toISOString() })
+      .eq("member_id", memberId);
+  }
+
   await admin().from("timeline_event").insert({
     member_id: memberId,
     kind: stage,
@@ -201,6 +213,7 @@ export async function approveStage(
   memberId: string,
   toStage: "documents" | "footprint" | "certificate",
   staffName: string,
+  staffId: string,
   note: string | null,
 ): Promise<GateResult> {
   const state = await stageState(memberId);
@@ -213,15 +226,10 @@ export async function approveStage(
     p_member: memberId,
     p_to: toStage,
     p_note: note,
+    p_staff: staffId,
   });
   if (error) return { ok: false, code: "nothing_submitted", reason: error.message };
 
-  await admin().from("timeline_event").insert({
-    member_id: memberId,
-    kind: "approval",
-    text: "PRAN approved the previous step. The next step is open.",
-    visible_to_member: true,
-  });
   void staffName;
   return { ok: true, code: "ok" };
 }
@@ -248,16 +256,19 @@ export async function intakeFor(memberId: string): Promise<Intake | null> {
   if (!data) return null;
   const answers = await user().from("intake_answer").select("*").eq("intake_id", data.id);
   if (answers.error) fail(answers.error.message);
+  const order = new Map(PRE_INTERVIEW_QUESTIONS.map((q, idx) => [q.code, idx]));
+  const mapped = (answers.data ?? []).map((a: Record<string, unknown>) => ({
+    question_code: String(a.question_code),
+    section: String(a.section),
+    prompt: String((a as Record<string, unknown>).prompt ?? a.question_code),
+    value: (a.value_text as string) ?? null,
+    data_class: a.data_class as Intake["answers"][number]["data_class"],
+    answered_at: (a.answered_at as string) ?? null,
+  }));
+  mapped.sort((a, b) => (order.get(a.question_code) ?? 999) - (order.get(b.question_code) ?? 999));
   return {
     ...(data as Intake),
-    answers: (answers.data ?? []).map((a: Record<string, unknown>) => ({
-      question_code: String(a.question_code),
-      section: String(a.section),
-      prompt: String((a as Record<string, unknown>).prompt ?? a.question_code),
-      value: (a.value_text as string) ?? null,
-      data_class: a.data_class as Intake["answers"][number]["data_class"],
-      answered_at: (a.answered_at as string) ?? null,
-    })),
+    answers: mapped,
   };
 }
 export const intake = intakeFor;
@@ -290,7 +301,7 @@ export async function ledgerFor(memberId: string): Promise<Ledger | null> {
     .from("ledger")
     .select("*")
     .eq("member_id", memberId)
-    .in("status", ["published", "superseded"])
+    .in("status", ["with_member", "published", "superseded"])
     .order("version", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -299,16 +310,28 @@ export async function ledgerFor(memberId: string): Promise<Ledger | null> {
   return hydrate(await withChildren(data as Ledger));
 }
 
+export async function adminLedgerFor(memberId: string): Promise<Ledger | null> {
+  const { data, error } = await admin().from("ledger").select("*").eq("member_id", memberId).order("version", { ascending: false }).limit(1).maybeSingle();
+  if (error) fail(error.message);
+  return data ? hydrate(await withChildren(data as Ledger)) : null;
+}
+
 async function withChildren(ledger: Ledger): Promise<Ledger> {
   const client = user();
   const [lines, assumptions, exclusions] = await Promise.all([
-    client.from("ledger_line").select("*").eq("ledger_id", ledger.id),
+    client.from("ledger_line").select("*, factor(key)").eq("ledger_id", ledger.id),
     client.from("assumption").select("*").eq("ledger_id", ledger.id),
     client.from("exclusion").select("*").eq("ledger_id", ledger.id),
   ]);
   return {
     ...ledger,
-    lines: (lines.data as Ledger["lines"]) ?? [],
+    lines: ((lines.data ?? []) as Array<Record<string, unknown>>).map((line) => ({
+      ...line,
+      factor_key: (line.factor as { key?: string } | null)?.key ?? "unknown-factor",
+      source_ref: String(line.manual_note ?? line.source_document_id ?? line.source_intake_answer_id ?? ""),
+      source_label: String(line.manual_note ?? "Linked source document/intake answer"),
+      entered_by: String(line.entered_by ?? ""),
+    })) as Ledger["lines"],
     assumptions: (assumptions.data as Ledger["assumptions"]) ?? [],
     exclusions: (exclusions.data as Ledger["exclusions"]) ?? [],
   };
@@ -321,6 +344,137 @@ export async function ledgerById(id: string): Promise<Ledger | null> {
   return hydrate(await withChildren(data as Ledger));
 }
 
+export async function saveLedgerCalculation(input: {
+  ledgerId: string;
+  enteredBy: string;
+  staffId: string;
+  periodStart: string;
+  periodEnd: string;
+  lines: Array<{ label: string; category: string; activity: number; unit: string; factorKey: string; dataClass: "A" | "B" | "C" | "D"; source: string; excluded?: boolean; reperformed?: boolean }>;
+}): Promise<Ledger> {
+  const client = admin();
+  const { data: existing, error: getError } = await client.from("ledger").select("*").eq("id", input.ledgerId).maybeSingle();
+  if (getError) fail(getError.message);
+  if (!existing) fail("Ledger not found.");
+  if (["with_member", "published", "superseded"].includes(existing.status)) fail("A ledger sent to a member or already published is immutable. Create a new version to correct it.");
+  if (!input.lines.length || input.lines.length > 100) fail("Add between 1 and 100 calculation lines.");
+  if (!isCompleteTwelveMonthPeriod(input.periodStart, input.periodEnd)) fail("Choose one continuous period of twelve complete calendar months.");
+
+  const checked = input.lines.map((row, index) => {
+    const factor = methodFactor(row.factorKey);
+    if (!factor) fail(`Unknown factor on line ${index + 1}.`);
+    const unit = factor.unit.split("/")[1];
+    if (!Number.isFinite(row.activity) || row.activity < 0 || row.activity > 1e12) fail(`Activity must be a finite non-negative value on line ${index + 1}.`);
+    if (!(["A", "B", "C", "D"] as string[]).includes(row.dataClass)) fail(`Choose a valid evidence class on line ${index + 1}.`);
+    if (!row.label.trim() || !row.category.trim() || row.unit !== unit || !row.source.trim() || row.source.length > 500) fail(`Complete the label, matching activity unit, and evidence/source on line ${index + 1}.`);
+    return { ...row, factor, tco2e: row.activity * factor.value / (factor.unit.startsWith("tCO2e/") ? 1 : 1000) };
+  });
+
+  let factorSetId = existing.factor_set_id as string | null;
+  if (!factorSetId) {
+    const { data: factorSet, error } = await client.from("factor_set").insert({
+      name: "PRAN Method v1 transcription — draft; not independently reviewed",
+      published_on: new Date().toISOString().slice(0, 10),
+    }).select("id").single();
+    if (error) fail(error.message);
+    factorSetId = factorSet.id;
+  }
+  const usedKeys = Array.from(new Set(checked.map((row) => row.factor.key)));
+  const factors = METHOD_FACTORS.filter((row) => usedKeys.includes(row.key)).map((row) => ({
+    factor_set_id: factorSetId, key: row.key, name: row.name, value: row.value,
+    unit: row.unit, source: row.source, edition: row.edition,
+  }));
+  const { data: savedFactors, error: factorError } = await client.from("factor").upsert(factors, { onConflict: "factor_set_id,key" }).select("id,key");
+  if (factorError) fail(factorError.message);
+  const factorIds = new Map((savedFactors ?? []).map((row: { id: string; key: string }) => [row.key, row.id]));
+  const { data: oldLines, error: oldError } = await client.from("ledger_line").select("*").eq("ledger_id", input.ledgerId);
+  if (oldError) fail(oldError.message);
+  const { error: deleteError } = await client.from("ledger_line").delete().eq("ledger_id", input.ledgerId);
+  if (deleteError) fail(deleteError.message);
+  const newLines = checked.map((row) => ({
+    ledger_id: input.ledgerId, category: row.category.trim(), label: row.label.trim(),
+    activity_value: row.activity, activity_unit: row.unit, factor_id: factorIds.get(row.factor.key),
+    factor_value: row.factor.value, factor_unit: row.factor.unit, tco2e: Math.round(row.tco2e * 1000) / 1000,
+    data_class: row.dataClass, source_kind: "manual", manual_note: row.source.trim(), entered_by: input.staffId,
+    uncertainty_pct: METHOD_UNCERTAINTY_PCT[row.dataClass], is_excluded: Boolean(row.excluded),
+    reperformed: Boolean(row.reperformed),
+  }));
+  const { error: insertError } = await client.from("ledger_line").insert(newLines);
+  if (insertError) {
+    if (oldLines?.length) await client.from("ledger_line").insert(oldLines);
+    fail(insertError.message);
+  }
+  const lineModels = checked.map((row, index) => ({
+    id: `calc-${index}`, ledger_id: input.ledgerId, category: row.category.trim(), label: row.label.trim(),
+    activity_value: row.activity, activity_unit: row.unit, factor_key: row.factor.key,
+    tco2e: Math.round(row.tco2e * 1000) / 1000, data_class: row.dataClass,
+    source_kind: "manual" as const, source_ref: row.source.trim(), source_label: row.source.trim(),
+    entered_by: input.enteredBy, entered_on: new Date().toISOString().slice(0, 10),
+    uncertainty_pct: METHOD_UNCERTAINTY_PCT[row.dataClass], is_excluded: Boolean(row.excluded),
+    reperformed: Boolean(row.reperformed),
+  }));
+  const calculated = hydrate({ ...existing, id: input.ledgerId, lines: lineModels, assumptions: [], exclusions: [],
+    method_version: "PRAN Personal Footprint Method v1.1 (internal implementation)",
+    factor_set: "PRAN Method v1 factor transcription (draft, not independently reviewed)",
+  } as Ledger);
+  const { error: updateError } = await client.from("ledger").update({
+    factor_set_id: factorSetId, method_version: calculated.method_version,
+    factor_set: calculated.factor_set, total_tco2e: calculated.total_tco2e,
+    margin_tco2e: calculated.margin_tco2e, credit_need_tco2e: calculated.credit_need_tco2e,
+    period_start: input.periodStart, period_end: input.periodEnd,
+  }).eq("id", input.ledgerId);
+  if (updateError) fail(updateError.message);
+  return calculated;
+}
+
+export async function createLedgerDraft(input: { memberId: string; staffId: string; staffName: string }): Promise<Ledger> {
+  const client = admin();
+  const { data: member, error: memberError } = await client.from("member").select("id,fy_pool").eq("id", input.memberId).maybeSingle();
+  if (memberError) fail(memberError.message);
+  if (!member) fail("Member not found.");
+  const { data: prior, error: priorError } = await client.from("ledger").select("version").eq("member_id", member.id).eq("fy", member.fy_pool);
+  if (priorError) fail(priorError.message);
+  const version = Math.max(0, ...((prior ?? []) as Array<{ version: number }>).map((row) => row.version)) + 1;
+  const { data, error } = await client.from("ledger").insert({
+    member_id: member.id, fy: member.fy_pool, version, status: "draft",
+    method_version: "PRAN Personal Footprint Method v1.1 (internal implementation)",
+    factor_set: "PRAN Method v1 factor transcription (draft, not independently reviewed)",
+    total_tco2e: 0, margin_tco2e: 0, credit_need_tco2e: 0, prepared_by: input.staffId,
+    limitations: ["Method v1 is a draft; factors and class tolerances are not independently reviewed."],
+  }).select("*").single();
+  if (error) fail(error.message);
+  return { ...data, prepared_by: input.staffName, checked_by: "Not independently checked", lines: [], assumptions: [], exclusions: [] } as Ledger;
+}
+
+export async function reviewLedgerDraft(input: { ledgerId: string; reviewerId: string; reviewerName: string }): Promise<void> {
+  const { data, error } = await admin().from("ledger").select("*").eq("id", input.ledgerId).maybeSingle();
+  if (error) fail(error.message);
+  if (!data || !["draft", "in_review"].includes(data.status)) fail("Only an unpublished draft can be reviewed.");
+  if (data.prepared_by && data.prepared_by === input.reviewerId) fail("The preparer cannot review their own draft.");
+  const ledger = hydrate(await withChildren(data as Ledger));
+  const errors = ledgerReviewErrors(ledger, input.reviewerName);
+  if (errors.length) fail(errors.join(" "));
+  const { error: updateError } = await admin().from("ledger").update({ checked_by: input.reviewerId, status: "in_review" }).eq("id", input.ledgerId);
+  if (updateError) fail(updateError.message);
+}
+
+export async function publishLedger(input: { ledgerId: string; staffId: string; staffName: string }): Promise<void> {
+  const { data, error } = await admin().from("ledger").select("*").eq("id", input.ledgerId).maybeSingle();
+  if (error) fail(error.message);
+  if (!data || !["draft", "in_review"].includes(data.status)) fail("Only a reviewed draft can be published.");
+  if (!data.checked_by || data.checked_by === data.prepared_by) fail("A different staff reviewer must sign off this draft.");
+  const ledger = hydrate(await withChildren(data as Ledger));
+  const errors = ledgerReviewErrors(ledger);
+  if (errors.length) fail(errors.join(" "));
+  const { error: updateError } = await admin().from("ledger").update({ status: "with_member" }).eq("id", input.ledgerId);
+  if (updateError) fail(updateError.message);
+  await admin().from("timeline_event").insert({
+    member_id: ledger.member_id, kind: "ledger",
+    text: `Footprint estimate ready for member review, version ${ledger.version}: ${ledger.total_tco2e.toFixed(3)} tonnes.`,
+    visible_to_member: true,
+  });
+}
+
 export async function allLedgers(): Promise<Ledger[]> {
   const { data, error } = await admin().from("ledger").select("*");
   if (error) fail(error.message);
@@ -330,7 +484,41 @@ export async function allLedgers(): Promise<Ledger[]> {
 export async function requests(): Promise<MemberRequest[]> {
   const { data, error } = await admin().from("member_request").select("*").order("created_at", { ascending: false });
   if (error) fail(error.message);
-  return (data as MemberRequest[]) ?? [];
+  return sortRequestsReferralFirst((data as MemberRequest[]) ?? []);
+}
+
+export async function requestById(id: string): Promise<MemberRequest | null> {
+  const { data, error } = await admin().from("member_request").select("*").eq("id", id).maybeSingle();
+  if (error) fail(error.message);
+  return (data as MemberRequest) ?? null;
+}
+
+export async function requestByToken(token: string): Promise<PublicRequestStatus | null> {
+  const cleanToken = token.trim();
+  if (!cleanToken) return null;
+  const { data, error } = await admin().rpc("get_request_status", { p_token: cleanToken });
+  if (error) fail(error.message);
+  const row = Array.isArray(data) ? data[0] : data;
+  return (row as PublicRequestStatus) ?? null;
+}
+
+export async function messagesForRequest(requestId: string): Promise<MessageLogEntry[]> {
+  const { data, error } = await admin()
+    .from("message_log")
+    .select("id, member_id, request_id, channel, subject, body, sent_at, staff:sent_by(name)")
+    .eq("request_id", requestId)
+    .order("sent_at", { ascending: false });
+  if (error) fail(error.message);
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    id: String(row.id),
+    member_id: row.member_id ? String(row.member_id) : null,
+    request_id: row.request_id ? String(row.request_id) : null,
+    channel: row.channel as MessageLogEntry["channel"],
+    subject: row.subject ? String(row.subject) : null,
+    body: String(row.body ?? ""),
+    sent_at: String(row.sent_at),
+    sent_by: String((row.staff as { name?: string } | null)?.name ?? "PRAN"),
+  }));
 }
 
 export async function activity(): Promise<ActivityRow[]> {
@@ -434,6 +622,44 @@ export async function markDocumentUnavailable(docId: string, memberId: string): 
   return { ok: true, code: "ok" };
 }
 
+export async function documentReceived(docId: string, memberId: string, storagePath: string): Promise<GateResult> {
+  const { data, error } = await user().from("document").update({
+    status: "received", storage_path: storagePath, uploaded_at: new Date().toISOString(), note: null,
+  }).eq("id", docId).eq("member_id", memberId).in("status", ["requested", "rejected"]).select("id").maybeSingle();
+  if (error) return { ok: false, code: "nothing_submitted", reason: error.message };
+  if (!data) return { ok: false, code: "nothing_submitted", reason: "That document is not open for upload." };
+  return { ok: true, code: "ok" };
+}
+
+export async function updateDocumentReview(input: { docId: string; status: "verified" | "rejected"; staffId: string; staffName: string; note?: string }): Promise<GateResult> {
+  if (input.status === "rejected" && !input.note?.trim()) return { ok: false, code: "nothing_submitted", reason: "Tell the member what needs correcting." };
+  const { data, error } = await admin().from("document").update({
+    status: input.status, verified_at: new Date().toISOString(), verified_by: input.staffId,
+    note: input.status === "rejected" ? input.note!.trim().slice(0, 500) : null,
+  }).eq("id", input.docId).eq("status", "received").not("storage_path", "is", null).select("id").maybeSingle();
+  if (error) return { ok: false, code: "nothing_submitted", reason: error.message };
+  if (!data) return { ok: false, code: "nothing_submitted", reason: "Only a received private file can be reviewed." };
+  void input.staffName;
+  return { ok: true, code: "ok" };
+}
+
+export async function scheduleInterview(input: { memberId: string; scheduledAt: string; duration: number; mode: string; details: string; staffId: string; staffName: string }): Promise<void> {
+  const at = new Date(input.scheduledAt);
+  if (!Number.isFinite(at.getTime()) || at.getTime() <= Date.now()) fail("Choose an interview time in the future.");
+  if (![50, 60].includes(input.duration) || !["video", "phone", "in-person"].includes(input.mode)) fail("Choose a valid duration and interview format.");
+  if (!input.details.trim()) fail("Add the meeting link, phone instructions or venue.");
+  const member = await memberById(input.memberId);
+  if (!member) fail("Member not found.");
+  const details = input.details.trim().slice(0, 500);
+  const when = at.toISOString();
+  const message = `Lifestyle interview scheduled for ${when} (${input.duration} minutes, ${input.mode}). ${details}`;
+  const { error: messageError } = await admin().from("message_log").insert({ member_id: member.id, channel: "email", subject: "Your PRAN lifestyle interview", body: message, sent_by: input.staffId });
+  if (messageError) fail(messageError.message);
+  const { error: timelineError } = await admin().from("timeline_event").insert({ member_id: member.id, kind: "interview", text: `Lifestyle interview scheduled for ${when} (${input.duration} minutes, ${input.mode}).`, visible_to_member: true });
+  if (timelineError) fail(timelineError.message);
+  void input.staffName;
+}
+
 export async function confirmAssumption(
   assumptionId: string,
   memberId: string,
@@ -515,6 +741,23 @@ export async function createMember(input: {
   }
   const staff = (await staffList())[0];
   if (!staff) return { ok: false, reason: "No active staff row to attribute this to." };
+  const targetEmail = input.email.trim().toLowerCase();
+  const { data: conflictStaff } = await admin().from("staff").select("id").ilike("email", targetEmail).eq("active", true).maybeSingle();
+  if (conflictStaff) {
+    return { ok: false, reason: "That email belongs to a PRAN staff account. Staff and member accounts must stay separate." };
+  }
+  if (!input.requestId) return { ok: false, reason: "A membership request must be accepted before opening an account." };
+  const { data: acceptedRequest, error: requestError } = await admin()
+    .from("member_request")
+    .select("id, email, decision")
+    .eq("id", input.requestId)
+    .maybeSingle();
+  if (requestError || !acceptedRequest || acceptedRequest.decision !== "accepted") {
+    return { ok: false, reason: "Only an accepted membership request can be opened." };
+  }
+  if (acceptedRequest.email.trim().toLowerCase() !== targetEmail) {
+    return { ok: false, reason: "The member email must match the accepted request." };
+  }
 
   // The member number is issued by the sequence, never typed.
   const { data: created, error } = await admin()
@@ -551,22 +794,144 @@ export async function createMember(input: {
     return { ok: false, reason: `Payment refused, member not created: ${payError.message}` };
   }
 
-  await admin().from("intake").insert({ member_id: member.id, fy: member.fy_pool, status: "draft" });
-  if (input.requestId) {
-    await admin().from("member_request").update({ decision: "accepted", decided_by: staff.id, decided_at: new Date().toISOString() }).eq("id", input.requestId);
+  const { data: intakeRow } = await admin()
+    .from("intake")
+    .insert({ member_id: member.id, fy: member.fy_pool, status: "draft" })
+    .select("id")
+    .single();
+  if (intakeRow?.id) {
+    await admin()
+      .from("intake_answer")
+      .insert(
+        PRE_INTERVIEW_QUESTIONS.map((q) => ({
+          intake_id: intakeRow.id,
+          section: q.section,
+          question_code: q.code,
+          prompt: q.prompt,
+          data_class: q.cls,
+        })),
+      );
   }
+  await admin().from("timeline_event").insert({
+    member_id: member.id,
+    kind: "member",
+    text: `Membership opened. Number ${String(member.member_no).padStart(3, "0")} issued.`,
+    visible_to_member: true,
+  });
+  await admin().from("audit_log").insert({
+    actor: staff.id,
+    member_id: member.id,
+    action: "Member created",
+    detail: `Number ${String(member.member_no).padStart(3, "0")} issued after payment`,
+  });
   return { ok: true, member };
 }
 
-export async function decideRequest(requestId: string, decision: "accepted" | "declined", staffName: string): Promise<GateResult> {
+export async function createRequest(input: {
+  name: string;
+  email: string;
+  phone: string;
+  city: string | null;
+  plan_interest: MemberRequest["plan_interest"];
+  contact_pref: MemberRequest["contact_pref"];
+  invited_by: string | null;
+  note: string | null;
+  mail_state: "sent" | "failed";
+}): Promise<MemberRequest> {
+  const consentAt = new Date().toISOString();
+  const { data, error } = await admin()
+    .from("member_request")
+    .insert({
+      name: input.name.trim(),
+      email: input.email.trim().toLowerCase(),
+      phone: input.phone.trim(),
+      city: input.city?.trim() || null,
+      plan_interest: input.plan_interest,
+      contact_pref: input.contact_pref,
+      invited_by: input.invited_by?.trim() || null,
+      note: input.note?.trim() || null,
+      consent_at: consentAt,
+      mail_state: input.mail_state,
+      decision: "pending",
+    })
+    .select("*")
+    .single();
+  if (error || !data) fail(error?.message ?? "Could not store request.");
+  const req = data as MemberRequest;
+  await admin().from("consent").insert({
+    subject_type: "request",
+    subject_id: req.id,
+    purpose: "membership_request",
+    notice_version: "v1",
+    granted_at: consentAt,
+  });
+  return req;
+}
+
+export async function updateRequestMailState(requestId: string, mailState: "sent" | "failed"): Promise<void> {
+  await admin().from("member_request").update({ mail_state: mailState }).eq("id", requestId);
+}
+
+export async function decideRequest(
+  requestId: string,
+  decision: "accepted" | "declined",
+  staffName: string,
+  note?: string | null,
+): Promise<GateResult> {
   const staff = (await staffList())[0];
   const { error } = await admin()
     .from("member_request")
-    .update({ decision, decided_by: staff?.id, decided_at: new Date().toISOString() })
+    .update({
+      decision,
+      decided_by: staff?.id ?? null,
+      decided_at: new Date().toISOString(),
+      decision_note: note?.trim() || null,
+    })
     .eq("id", requestId);
   if (error) return { ok: false, code: "nothing_submitted", reason: error.message };
+  if (staff) {
+    await admin().from("audit_log").insert({
+      actor: staff.id,
+      action: `Request ${decision}`,
+      detail: requestId,
+    });
+  }
   void staffName;
   return { ok: true, code: "ok" };
+}
+
+export async function logMessage(input: {
+  requestId?: string | null;
+  memberId?: string | null;
+  channel: "whatsapp" | "email" | "call";
+  subject?: string | null;
+  body: string;
+  staffName: string;
+}): Promise<MessageLogEntry> {
+  const staff = (await staffList())[0];
+  const { data, error } = await admin()
+    .from("message_log")
+    .insert({
+      member_id: input.memberId ?? null,
+      request_id: input.requestId ?? null,
+      channel: input.channel,
+      subject: input.subject ?? null,
+      body: input.body,
+      sent_by: staff?.id ?? null,
+    })
+    .select("*")
+    .single();
+  if (error || !data) fail(error?.message ?? "Could not log message.");
+  return {
+    id: String(data.id),
+    member_id: data.member_id ? String(data.member_id) : null,
+    request_id: data.request_id ? String(data.request_id) : null,
+    channel: data.channel as MessageLogEntry["channel"],
+    subject: data.subject ? String(data.subject) : null,
+    body: String(data.body ?? ""),
+    sent_at: String(data.sent_at),
+    sent_by: input.staffName,
+  };
 }
 
 /* Not wired yet: the pool and certificate screens keep their honest empty state. */

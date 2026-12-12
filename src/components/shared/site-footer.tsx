@@ -12,7 +12,7 @@ export function SiteFooter() {
   return (
     <footer className="bg-pran-navy text-white">
       <div className="mx-auto max-w-content px-6 py-16">
-        <div className="grid gap-10 lg:grid-cols-[1.4fr_repeat(5,1fr)]">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <Link
               href="/"
@@ -22,8 +22,8 @@ export function SiteFooter() {
               <Logo className="h-9 text-white" />
             </Link>
             <p className="mt-4 max-w-xs text-sm text-white/70">
-              The financial infrastructure layer for the carbon market:
-              verified credits, footprint intelligence, and transparent markets.
+              Registry-backed carbon projects, presented with clear transaction
+              information.
             </p>
 
             {/* PRAN's channels */}

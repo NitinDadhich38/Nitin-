@@ -5,6 +5,7 @@ import { DEMO_NOTICE } from "@/lib/membership/copy";
 import { memberNo } from "@/lib/membership/format";
 import { stageIndex, type Stage } from "@/lib/membership/stages";
 import { cn } from "@/lib/utils";
+import { Logo } from "@/components/shared/logo";
 
 import { ActionForm } from "./action-form";
 
@@ -22,9 +23,9 @@ const NAV: NavItem[] = [
   { href: "/membership/account/ledger", label: "Footprint", requires: "footprint", group: "year" },
   { href: "/membership/account/certificate", label: "Certificate", requires: "certificate", group: "year" },
   { href: "/membership/account/timeline", label: "Timeline", group: "record" },
-  { href: "/membership/account/pool", label: "Pool notes", requires: "footprint", group: "record" },
-  { href: "/membership/account/card", label: "Your card", group: "you" },
-  { href: "/membership/account/contact", label: "Your contact", group: "you" },
+  { href: "/membership/account/pool", label: "Pool", requires: "footprint", group: "record" },
+  { href: "/membership/account/card", label: "Card", group: "you" },
+  { href: "/membership/account/contact", label: "Contact", group: "you" },
   { href: "/membership/account/renewal", label: "Renewal", group: "you" },
 ];
 
@@ -57,8 +58,8 @@ export function AccountShell({
       <header className="border-b border-pran-forest/12 bg-white">
         <div className="mx-auto flex max-w-content flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div className="flex items-baseline gap-3">
-            <Link href="/membership" className="font-display text-lg font-semibold tracking-tight text-pran-forest">
-              PRAN
+            <Link href="/membership" className="shrink-0" aria-label="PRAN Membership home">
+              <Logo className="h-8 text-pran-forest" />
             </Link>
             <span className="text-[12px] uppercase tracking-[0.18em] text-pran-forest/50">Membership</span>
           </div>
@@ -76,7 +77,7 @@ export function AccountShell({
               const locked = item.requires ? stageIndex(item.requires) > stageIndex(stage) : false;
               const isActive = active === item.href;
               const base =
-                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-lg border-b-2 px-3 py-2.5 text-[13px] transition-colors";
+                "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-lg border-b-2 px-3 py-2.5 text-[13px] transition-colors";
               if (locked) {
                 return (
                   <li key={item.href}>
@@ -112,8 +113,7 @@ export function AccountShell({
       </header>
       <main className="mx-auto max-w-content px-4 py-8 sm:px-6 sm:py-10">{children}</main>
       <footer className="mx-auto max-w-content px-4 pb-10 text-[12px] text-pran-forest/45 sm:px-6">
-        PRAN Membership. Nothing on this account is published, and nothing is claimed until the March retirement is
-        verified.
+        Private member account
       </footer>
     </div>
   );

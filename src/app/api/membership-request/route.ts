@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { clean, limited, mailTeam } from "@/lib/membership-mail";
+import { limited } from "@/lib/membership-mail";
+import { submitMembershipRequest } from "@/lib/membership/request-submission";
 
-// Membership request: the details needed to reply and to prepare a first call.
 const schema = z.object({
   name: z.string().trim().min(2).max(100),
   email: z.string().trim().email().max(255),
@@ -16,15 +16,15 @@ const schema = z.object({
   website_hp: z.string().optional(),
 });
 
-const TIERS: Record<string, string> = {
-  household: "Household plan",
-  "household-aviation": "Household plan with private aviation",
-  "not-sure": "Not sure yet",
-};
+const TIER_TO_PLAN = {
+  household: "one",
+  "household-aviation": "two",
+  "not-sure": "undecided",
+} as const;
 
 export async function POST(request: Request) {
   try {
-    if (limited(request, "membership-request", 5, 600)) {
+    if (limited(request, "membership-request", 10, 600)) {
       return NextResponse.json({ ok: false, error: "Too many requests. Please wait a few minutes and try again." }, { status: 429 });
     }
     const parsed = schema.safeParse(await request.json().catch(() => null));
@@ -33,40 +33,29 @@ export async function POST(request: Request) {
     }
     const d = parsed.data;
     if (d.website_hp) return NextResponse.json({ ok: true });
-    const name = clean(d.name);
-    const email = d.email.toLowerCase();
-    const sent = await mailTeam({
-      subject: `[PRAN Membership] Request: ${name}`,
-      replyTo: email,
-      text: [
-        `Name: ${name}`,
-        `Email: ${email}`,
-        `Phone: ${clean(d.phone)}`,
-        `City: ${d.city ? clean(d.city) : "-"}`,
-        `Plan of interest: ${TIERS[d.tier]}`,
-        `Prefers: ${d.contact}`,
-        `Invited by / spoken for by: ${d.referrer ? clean(d.referrer) : "-"}`,
-        "",
-        d.note ? clean(d.note) : "(no note)",
-      ].join("\n"),
-      confirmTo: email,
-      confirmSubject: "Your PRAN Membership request",
-      confirmText: [
-        `Hello ${name},`,
-        "",
-        "Thank you. We have your request for PRAN Membership. A person from PRAN will read it and reply personally, on the channel you chose.",
-        "Nothing is charged by sending this request.",
-        "",
-        "PRAN",
-        "https://pranglobal.com",
-      ].join("\n"),
+
+    const origin = new URL(request.url).origin;
+    const result = await submitMembershipRequest({
+      origin,
+      name: d.name,
+      email: d.email,
+      phone: d.phone,
+      city: d.city ?? null,
+      planInterest: TIER_TO_PLAN[d.tier],
+      contactPref: d.contact,
+      invitedBy: d.referrer ?? null,
+      note: d.note ?? null,
     });
-    if (!sent) {
-      return NextResponse.json({ ok: false, error: "We could not send this just now. Please use WhatsApp or write to us instead." }, { status: 503 });
-    }
-    return NextResponse.json({ ok: true });
+
+    return NextResponse.json({
+      ok: true,
+      refCode: result.refCode,
+      statusToken: result.request.status_token,
+      statusUrl: `/membership/request/status?token=${encodeURIComponent(result.request.status_token)}`,
+      mailState: result.mailState,
+    });
   } catch (error) {
     console.error("[membership-request] error:", error);
-    return NextResponse.json({ ok: false, error: "We could not send this just now. Please use WhatsApp or write to us instead." }, { status: 500 });
+    return NextResponse.json({ ok: false, error: "Could not save this request right now. Please try again." }, { status: 500 });
   }
 }

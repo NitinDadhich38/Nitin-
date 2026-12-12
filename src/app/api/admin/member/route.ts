@@ -1,6 +1,7 @@
 import { json, readJson, staffCaller } from "@/lib/membership/api";
-import * as store from "@/lib/membership/local-store";
+import * as store from "@/lib/membership/store";
 import type { Payment } from "@/lib/membership/types";
+import { sendMemberEmail } from "@/lib/membership-mail";
 
 /**
  * Creates a member. The payment is part of the same action, so there is no code
@@ -46,9 +47,19 @@ export async function POST(request: Request) {
   });
 
   if (!result.ok) return json({ error: result.reason }, 400);
+  const signInUrl = `${(process.env.NEXT_PUBLIC_SITE_URL || "https://pranglobal.com").replace(/\/$/, "")}/membership/sign-in`;
+  const welcomeSent = await sendMemberEmail(
+    result.member.email,
+    "Your PRAN member access is ready",
+    `Hello ${result.member.full_name},\n\nYour membership record is ready. To open your private account and complete the pre-interview information, visit:\n${signInUrl}\n\nEnter this email address to receive a secure sign-in link. Your interview and next steps will be arranged by the PRAN team.\n\nPRAN`,
+  );
   return json({
     ok: true,
-    message: `Member ${String(result.member.member_no).padStart(3, "0")} created. An invitation goes out; no invoice is sent.`,
     memberNo: result.member.member_no,
+    memberName: result.member.full_name,
+    memberEmail: result.member.email,
+    memberPhone: result.member.phone,
+    welcomeEmailSent: welcomeSent,
+    message: `Member ${String(result.member.member_no).padStart(3, "0")} created. ${welcomeSent ? "Welcome email sent with the sign-in link." : "Welcome email was not sent; check production mail configuration."}`,
   });
 }

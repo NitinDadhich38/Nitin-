@@ -1,14 +1,28 @@
 import { json, readJson, refusal, staffCaller } from "@/lib/membership/api";
-import * as store from "@/lib/membership/local-store";
+import * as store from "@/lib/membership/store";
+import { sendMemberEmail } from "@/lib/membership-mail";
 
 export async function POST(request: Request) {
   const caller = await staffCaller();
   if (caller instanceof Response) return caller;
 
-  const body = await readJson<{ requestId?: string; decision?: "accepted" | "declined" }>(request);
+  const body = await readJson<{ requestId?: string; decision?: "accepted" | "declined"; note?: string }>(request);
   if (!body?.requestId || !body.decision) return json({ error: "A request and a decision are required." }, 400);
 
-  const result = await store.decideRequest(body.requestId, body.decision, caller.staff.name);
+  const result = await store.decideRequest(body.requestId, body.decision, caller.staff.name, body.note ?? null);
   if (!result.ok) return refusal(result);
-  return json({ ok: true, message: "Recorded. Nothing is emailed to the person by this action." });
+  const requestRow = await store.requestById(body.requestId);
+  const accepted = body.decision === "accepted";
+  const emailSent = requestRow ? await sendMemberEmail(
+    requestRow.email,
+    accepted ? "PRAN membership request selected" : "Update on your PRAN membership request",
+    accepted
+      ? `Hello ${requestRow.name},\n\nYour PRAN membership request has been selected for the next step. PRAN will contact you to arrange the introductory interview and explain the membership process. Please do not send payment until the PRAN team confirms the details with you.\n\nReference: REQ-${requestRow.id.slice(-6).toUpperCase()}\n\n${body.note?.trim() ? `Message from PRAN: ${body.note.trim()}\n\n` : ""}PRAN`
+      : `Hello ${requestRow.name},\n\nThank you for your interest in PRAN. We are unable to progress this membership request at this time.\n\nReference: REQ-${requestRow.id.slice(-6).toUpperCase()}\n\n${body.note?.trim() ? `Message from PRAN: ${body.note.trim()}\n\n` : ""}PRAN`,
+  ) : false;
+  return json({
+    ok: true,
+    message:
+      `${accepted ? "Selected" : "Declined"}. The request status has been updated. ${emailSent ? "A notice was emailed to the applicant." : "No email was sent (local preview or mail configuration issue); the notice is recorded in their request status."}`,
+  });
 }

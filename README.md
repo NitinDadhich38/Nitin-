@@ -1,4 +1,12 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PRAN
+
+PRAN's website, membership application, private member area, and staff admin console are implemented as a Next.js 14 server application backed by Supabase. See [HOSTEASY-DEPLOY.md](HOSTEASY-DEPLOY.md) for the Node.js deployment bundle and required production setup. The static `membership-app/` directory is a historical prototype, not the current full member journey.
+
+## Local development
+
+Install dependencies with `npm ci`, configure `.env.local` from `.env.example`, then run `npm run dev`. Local membership preview can use `PRAN_MEMBERSHIP_BACKEND=local`; local preview suppresses transactional email.
+
+For general Next.js commands and framework details, see [Next.js documentation](https://nextjs.org/docs).
 
 ## Getting Started
 

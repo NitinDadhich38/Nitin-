@@ -78,7 +78,12 @@ export function ActionForm({
 
   return (
     <form onSubmit={onSubmit} className={className}>
-      {fields?.map((f) => (
+      {fields?.map((f) => f.type === "checkbox" ? (
+        <label key={f.name} className="mb-3 flex items-start gap-2 text-[12.5px] leading-relaxed text-pran-forest/70">
+          <input name={f.name} type="checkbox" required={f.required} className="mt-1 accent-pran-forest" />
+          {f.placeholder}
+        </label>
+      ) : (
         <input
           key={f.name}
           name={f.name}

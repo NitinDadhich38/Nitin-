@@ -39,7 +39,32 @@ export interface MemberRequest {
   decision: "pending" | "accepted" | "declined";
   decided_by: string | null;
   decided_at: string | null;
+  decision_note?: string | null;
+  status_token: string;
   created_at: string;
+}
+
+export interface PublicRequestStatus {
+  id: string;
+  name: string;
+  plan_interest: PlanCode | "undecided";
+  contact_pref: "whatsapp" | "call" | "email";
+  has_referral: boolean;
+  decision: "pending" | "accepted" | "declined";
+  decided_at: string | null;
+  created_at: string;
+  member_opened: boolean;
+}
+
+export interface MessageLogEntry {
+  id: string;
+  member_id: string | null;
+  request_id: string | null;
+  channel: "whatsapp" | "email" | "call";
+  subject: string | null;
+  body: string;
+  sent_at: string;
+  sent_by: string;
 }
 
 export interface Member {
@@ -156,6 +181,7 @@ export interface LedgerLine {
   entered_by: string;
   entered_on: string;
   uncertainty_pct: number;
+  reperformed?: boolean;
   is_excluded: boolean;
 }
 
@@ -180,6 +206,8 @@ export interface Ledger {
   id: string;
   member_id: string;
   fy: string;
+  period_start?: string | null;
+  period_end?: string | null;
   version: number;
   status: "draft" | "in_review" | "with_member" | "published" | "superseded";
   method_version: string;

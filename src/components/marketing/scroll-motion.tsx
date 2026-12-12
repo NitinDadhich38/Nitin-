@@ -6,6 +6,7 @@ import {
   motion,
   useReducedMotion,
   useMotionValue,
+  useSpring,
   useTransform,
   type MotionValue,
 } from "framer-motion";
@@ -146,10 +147,15 @@ function StatementInner({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const scrollYProgress = useProgress(ref, (top, h, vh) => -top / (h - vh));
+  const rawProgress = useProgress(ref, (top, h, vh) => -top / (h - vh));
+  const scrollYProgress = useSpring(rawProgress, {
+    stiffness: 105,
+    damping: 30,
+    mass: 0.35,
+  });
 
   return (
-    <div ref={ref} className="relative h-[190svh] md:h-[210svh]">
+    <div ref={ref} className="relative h-[130svh] md:h-[140svh]">
       <div className="sticky top-0 flex h-[100svh] items-center justify-center px-6">
         <div className="mx-auto max-w-5xl text-center">
           <h2 className={className} aria-label={text}>

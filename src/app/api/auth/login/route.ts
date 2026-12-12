@@ -30,6 +30,13 @@ export async function POST(request: Request) {
       .eq("email", email)
       .maybeSingle();
 
+    // Admin access is email-link only. This legacy password endpoint remains
+    // for marketplace accounts but must never establish an admin session.
+    if (profile?.role === "ADMIN") {
+      await logAuditEvent({ action: "LOGIN_FAILED", userId: profile.id, metadata: { reason: "admin_requires_email_link" } });
+      return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    }
+
     if (profile?.locked_until) {
       const lockExpiry = new Date(profile.locked_until).getTime();
       const now = Date.now();

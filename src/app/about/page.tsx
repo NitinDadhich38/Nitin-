@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { DrawnHero, Em, FieldPath } from "@/components/craft/drawn-hero";
 import { ModeBand, BandHeader } from "@/components/craft/mode-band";
 import { Ledger } from "@/components/craft/ledger";
@@ -9,7 +8,7 @@ import { IsIsNot } from "@/components/about/is-is-not";
 import { BeliefBand } from "@/components/marketing/belief-band";
 import { Reveal } from "@/components/marketing/reveal";
 import { CtaBand } from "@/components/marketing/page-kit";
-import { operatingSteps } from "@/lib/leadership";
+import { operatingSteps } from "@/lib/about-data";
 import { pageImages } from "@/lib/images";
 import { frictionPoints } from "@/lib/market-data";
 import { buttonVariants } from "@/components/ui/button";
@@ -95,18 +94,9 @@ export default function AboutPage() {
         image={pageImages.aboutWhy}
         field={<SpineField />}
         actions={
-          <>
-            <Link href="/about/team" className={cn(buttonVariants({ size: "lg" }), "group")}>
-              Meet the founder
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-            <Link
-              href="/why-carbon-markets"
-              className="text-[15px] font-medium text-white underline-offset-4 hover:underline"
-            >
-              Why carbon markets matter
-            </Link>
-          </>
+          <Link href="/contact" className={cn(buttonVariants({ size: "lg" }))}>
+            Contact PRAN
+          </Link>
         }
       />
 
@@ -195,9 +185,8 @@ export default function AboutPage() {
       </ModeBand>
 
       <CtaBand
-        title="Meet the person building it."
-        primary={{ label: "Leadership", href: "/about/team" }}
-        secondary={{ label: "Why carbon markets matter", href: "/why-carbon-markets" }}
+        title="A market built to be questioned."
+        primary={{ label: "Contact PRAN", href: "/contact" }}
       />
     </>
   );

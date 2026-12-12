@@ -1,5 +1,5 @@
 import { json, memberCaller, readJson, refusal } from "@/lib/membership/api";
-import * as store from "@/lib/membership/local-store";
+import * as store from "@/lib/membership/store";
 
 /** Saves one answer. The draft is on the server, so it survives a closed laptop. */
 export async function POST(request: Request) {

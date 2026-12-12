@@ -54,37 +54,15 @@ export type PhotoKey = keyof typeof photos;
 export const pageImages = {
   /** Aerial green hills — /about, "why we exist". */
   aboutWhy: "/img/about-why.webp",
-  /** Wide mountain-forest horizon — /about/team. */
-  teamHorizon: "/img/team-horizon.webp",
-  /** Industrial emissions against sky — /why-carbon-markets. */
-  whyClimate: "/img/why-climate.webp",
-  /** Solar array — /resources/compliance-library. */
-  resourcesCompliance: "/img/resources-compliance.webp",
-  /** Forest canopy — /resources/voluntary-market. */
-  resourcesVoluntary: "/img/resources-voluntary.webp",
-  /** Open landscape — /resources/blog. */
-  resourcesBlog: "/img/resources-blog.webp",
-  /** Wind turbine against sky — /calculator. */
-  calculatorHero: "/img/calculator-hero.webp",
-  /** Misty forest — /resources/[slug] hero. */
-  resourcesHero: "/img/resources-hero.webp",
+  /** Membership hero image. */
+  membershipHero: "/img/membership-hero.webp",
   /** Aerial river through forest — /marketplace band. */
   marketplaceHero: "/img/marketplace-hero.webp",
-  /** Data / analysis — /intelligence. */
-  intelligenceHero: "/img/intelligence-hero.webp",
   /** Open desk — /contact. */
   contactHero: "/img/contact-hero.webp",
   /** Wide horizon — /legal/* letterhead band. */
   legalHero: "/img/legal-hero.webp",
 } as const;
-
-/** Per-audience hero photography for /solutions/[audience]. */
-export const solutionImages: Record<string, string> = {
-  enterprise: "/img/solutions-enterprise.webp",
-  government: "/img/solutions-government.webp",
-  developers: "/img/solutions-developers.webp",
-  public: "/img/solutions-public.webp",
-};
 
 /**
  * Attribution for the self-hosted photography above.
@@ -111,7 +89,7 @@ export const imageCredit = "Photography: Unsplash. Illustrative only." as const;
  * no permission or credit required; https://unsplash.com/terms). None shows a
  * person, a PRAN project, a member or a partner. Illustrative only.
  *
- * `heroAlt` is the prepared swap for the brown forest hero (pageImages.resourcesBlog).
+ * `heroAlt` is the prepared swap for the brown forest hero.
  */
 export const membershipImages = {
   terraces: "/img/membership/terraces.webp", // unsplash.com/photos/0tsGoSACbrI

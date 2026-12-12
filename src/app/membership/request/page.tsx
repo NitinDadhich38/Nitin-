@@ -76,7 +76,9 @@ export default function RequestMembershipPage() {
           </LightForm>
         </div>
         <p className="mt-8 text-sm text-pran-forest/60">
-          Already invited and paid? Your details form is a separate private page, and we will send you the link.{" "}
+          Already invited and paid?{" "}
+          <Link href="/membership/sign-in" className="underline underline-offset-2">Sign in to your member account</Link>.
+          {" "}Already sent a request? Open the private status link from your confirmation email.{" "}
           <Link href="/membership" className="underline underline-offset-2">Back to membership</Link>
         </p>
       </div>

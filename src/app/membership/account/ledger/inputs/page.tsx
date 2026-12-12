@@ -108,7 +108,7 @@ export default async function LedgerInputsPage() {
                 </Td>
                 <Td className="border-0">{null}</Td>
                 <Td className="border-0 pt-4 text-[12px] text-pran-forest/50">
-                  Margin ± {t(ledger.margin_tco2e)} t, shown separately and not folded into the lines
+                  Working input allowance +{t(ledger.margin_tco2e)} t, shown separately and not folded into the lines
                 </Td>
               </tr>
             </tfoot>

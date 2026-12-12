@@ -20,11 +20,18 @@ export type Session =
 const COOKIE = "pran_ms_session";
 
 export function demoMode(): boolean {
-  return !process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  // Never fall back to the demo identity/database in production. Missing live
+  // configuration must fail closed instead of exposing seeded admin accounts.
+  if (process.env.NODE_ENV === "production") return false;
+  return process.env.PRAN_MEMBERSHIP_BACKEND === "local" ||
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 }
 
 function secret(): string {
-  return process.env.MEMBERSHIP_SESSION_SECRET || "pran-local-preview-only";
+  const value = process.env.MEMBERSHIP_SESSION_SECRET;
+  if (!value || value.length < 32) throw new Error("A strong MEMBERSHIP_SESSION_SECRET is required.");
+  return value;
 }
 
 function sign(payload: string): string {
@@ -40,7 +47,8 @@ export function decodeSession(raw: string | undefined): Session | null {
   if (!raw) return null;
   const [payload, signature] = raw.split(".");
   if (!payload || !signature) return null;
-  const expected = sign(payload);
+  let expected: string;
+  try { expected = sign(payload); } catch { return null; }
   const a = Buffer.from(signature);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
