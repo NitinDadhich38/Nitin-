@@ -508,7 +508,7 @@ FORMAT: [DATE] TASK-ID — one line on what was built + key files touched
       restated as a string in the route — so it can't drift out of sync if
       it's ever quoted elsewhere (e.g. on the /contact page itself, not
       done yet).
-  (2) PRAN_TEAM_EMAIL — set as the .env.example default (contact@pranapp.in,
+  (2) PRAN_TEAM_EMAIL — set as the .env.example default (contact@pranglobal.com,
       founder-confirmed). Still needs an actual .env.local to do anything;
       see Deploy readiness in §3.
   (3) DEFRA FACTOR RESEARCH — genuine attempt to split the two unverified
@@ -571,13 +571,13 @@ FORMAT: [DATE] TASK-ID — one line on what was built + key files touched
   be the pattern for any future Resend call.
   Created .env.local (gitignored, confirmed against .gitignore before
   writing anything — never committed) with the real RESEND_API_KEY,
-  PRAN_TEAM_EMAIL=contact@pranapp.in, and PRAN_FROM_EMAIL="PRAN
+  PRAN_TEAM_EMAIL=contact@pranglobal.com, and PRAN_FROM_EMAIL="PRAN
   <onboarding@resend.dev>" (Resend's shared no-setup sender — sending from
   noreply@pranglobal.com would fail immediately, that domain isn't
   verified in Resend). Supabase/Razorpay left blank — confirmed with the
   founder they're not needed for this stage.
   LIVE TEST, TWICE (dev server restarted between — Next only reads env at
-  boot, not via HMR): first with the real target (contact@pranapp.in) —
+  boot, not via HMR): first with the real target (contact@pranglobal.com) —
   Resend rejected BOTH sends with a precise, informative error: "You can
   only send testing emails to your own email address
   (nitinddhich38@gmail.com). To send emails to other recipients, please
@@ -585,7 +585,7 @@ FORMAT: [DATE] TASK-ID — one line on what was built + key files touched
   PRAN_TEAM_EMAIL at nitinddhich38@gmail.com (the Resend account's own
   signup address) to prove the pipe itself — both the team notification
   AND the Stage 2.3 auto-reply delivered cleanly, no errors logged. Then
-  reverted PRAN_TEAM_EMAIL back to contact@pranapp.in (the real target)
+  reverted PRAN_TEAM_EMAIL back to contact@pranglobal.com (the real target)
   and restarted again so the running server matches the file.
   WHAT THIS MEANS GOING FORWARD: the auto-reply built earlier today
   (Stage 2.3) sends to WHOEVER filled out the form — that will never be
@@ -621,13 +621,13 @@ Waiting on founder: [RESOLVED 2026-08-16: auto-reply wording is "within 48
                     Legal hero photography stays (confirmed keeping
                     eeff6bd's 08-10 change — see §4, this supersedes Wave-0
                     for those pages only, not retroactively); PRAN_TEAM_EMAIL
-                    is contact@pranapp.in (now the .env.example default,
+                    is contact@pranglobal.com (now the .env.example default,
                     and the real value in .env.local); RESEND_API_KEY is
                     live in .env.local (first env var this project has ever
                     had actually set — see the "RESEND WIRED" entry in §2).
                     RESOLVED earlier: WhatsApp number (917296815012,
                     08-10), general contact display address
-                    (contact@pranapp.in, 08-09), "real marketplace stat
+                    (contact@pranglobal.com, 08-09), "real marketplace stat
                     numbers" is moot (founder chose not to publish counts,
                     08-10).
                     STILL OPEN: verify a domain in Resend (see "Blocked on"
@@ -732,7 +732,7 @@ RAZORPAY_KEY_ID                   [ ] set
 RAZORPAY_KEY_SECRET               [ ] set
 RAZORPAY_WEBHOOK_SECRET           [ ] set
 RESEND_API_KEY                    [x] set — confirmed working live 2026-08-16
-PRAN_TEAM_EMAIL                   [x] set — contact@pranapp.in (blocked on
+PRAN_TEAM_EMAIL                   [x] set — contact@pranglobal.com (blocked on
                                      domain verification, see §3)
 PRAN_FROM_EMAIL                   [x] set — temporary onboarding@resend.dev,
                                      switch once a domain is verified

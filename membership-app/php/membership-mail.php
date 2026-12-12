@@ -110,7 +110,7 @@ curl_close($ch);
 if ($response === false || $status >= 400) {
     error_log('membership-mail: ' . ($curlError ?: $response));
     http_response_code(502);
-    echo json_encode(['error' => 'The message could not be sent just now. Nothing was lost: please try again, or write to contact@pranapp.in.']);
+    echo json_encode(['error' => 'The message could not be sent just now. Nothing was lost: please try again, or write to contact@pranglobal.com.']);
     exit;
 }
 

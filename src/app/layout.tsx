@@ -104,7 +104,7 @@ const jsonLdOrg = {
     "PRAN provides a marketplace for registry-backed carbon projects and transparent transaction records.",
   contactPoint: {
     "@type": "ContactPoint",
-    email: "contact@pranapp.in",
+    email: "contact@pranglobal.com",
     telephone: "+91-72968-15012",
     contactType: "Customer Support",
     areaServed: "Global",

@@ -68,7 +68,7 @@ export async function mailTeam(opts: {
     console.error("[membership] RESEND_API_KEY is not configured; message not delivered");
     return false;
   }
-  const to = process.env.PRAN_TEAM_EMAIL || "contact@pranapp.in";
+  const to = process.env.PRAN_TEAM_EMAIL || "contact@pranglobal.com";
   const from = process.env.PRAN_FROM_EMAIL || "PRAN <onboarding@resend.dev>";
   const { Resend } = await import("resend");
   const resend = new Resend(apiKey);

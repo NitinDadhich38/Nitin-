@@ -91,7 +91,7 @@ export async function POST(
         } else if (status === "DOCUMENTS_REQUESTED") {
           bodyText += `Our compliance team requires additional information:\n"${reason || "Please upload updated corporate documentation."}"\nPlease sign in to upload: https://pranglobal.com/onboarding/kyc`;
         } else if (status === "REJECTED") {
-          bodyText += `Your application could not be approved due to:\n"${reason || "Documentation mismatch"}"\nPlease contact compliance if you wish to appeal: contact@pranapp.in`;
+          bodyText += `Your application could not be approved due to:\n"${reason || "Documentation mismatch"}"\nPlease contact compliance if you wish to appeal: contact@pranglobal.com`;
         }
 
         await resend.emails.send({

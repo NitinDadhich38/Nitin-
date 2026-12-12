@@ -123,7 +123,7 @@ export default function PrivacyPage() {
 
         <h2>Contact</h2>
         <p>
-          For privacy questions or requests, email <a href="mailto:contact@pranapp.in">contact@pranapp.in</a>.
+          For privacy questions or requests, email <a href="mailto:contact@pranglobal.com">contact@pranglobal.com</a>.
         </p>
       </Prose>
     </>

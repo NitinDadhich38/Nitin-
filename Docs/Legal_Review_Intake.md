@@ -1,6 +1,6 @@
 # PRAN legal review: remaining facts to confirm
 
-Current direction: public legal pages contain no organisation identity or address and list only `contact@pranapp.in`. One Terms page covers marketplace business KYC and personal membership. Personal membership prices and next steps are provided privately after acceptance. Membership estimate records are for private internal use. The published privacy copy should reflect internal operational use and accurately describe necessary service providers and legally required disclosures.
+Current direction: public legal pages contain no organisation identity or address and list only `contact@pranglobal.com`. One Terms page covers marketplace business KYC and personal membership. Personal membership prices and next steps are provided privately after acceptance. Membership estimate records are for private internal use. The published privacy copy should reflect internal operational use and accurately describe necessary service providers and legally required disclosures.
 
 These drafts are not a substitute for review by qualified counsel. Please confirm the operating facts below so the published wording matches the service and applicable law. Do not add secrets or identity documents to this checklist.
 
@@ -24,4 +24,4 @@ These drafts are not a substitute for review by qualified counsel. Please confir
 ## Final approval
 
 - Have qualified counsel review the final live Terms and Privacy pages and confirm the effective date.
-- Keep the public contact address as `contact@pranapp.in` unless the owner updates it.
+- Keep the public contact address as `contact@pranglobal.com` unless the owner updates it.

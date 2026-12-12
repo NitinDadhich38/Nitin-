@@ -204,7 +204,7 @@ export default function KycStatusPage() {
                     Resubmit Application
                   </Button>
                 </Link>
-                <a href="mailto:contact@pranapp.in" className="flex-1">
+                <a href="mailto:contact@pranglobal.com" className="flex-1">
                   <Button variant="secondary" className="w-full">
                     Contact Compliance
                   </Button>
@@ -217,8 +217,8 @@ export default function KycStatusPage() {
           <div className="mt-8 pt-6 border-t border-pran-border text-xs text-pran-muted flex items-center justify-center gap-2">
             <Mail className="w-3.5 h-3.5 text-pran-emerald" />
             <span>Have questions about institutional compliance? Contact </span>
-            <a href="mailto:contact@pranapp.in" className="text-pran-emerald font-semibold hover:underline">
-              contact@pranapp.in
+            <a href="mailto:contact@pranglobal.com" className="text-pran-emerald font-semibold hover:underline">
+              contact@pranglobal.com
             </a>
           </div>
         </div>

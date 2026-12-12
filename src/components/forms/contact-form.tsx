@@ -65,7 +65,7 @@ export function ContactForm({
       }
       setSubmitted(true);
     } catch (err: any) {
-      setServerError(err.message || "Something went wrong. Please email us directly at contact@pranapp.in.");
+      setServerError(err.message || "Something went wrong. Please email us directly at contact@pranglobal.com.");
     }
   }
 

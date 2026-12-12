@@ -219,7 +219,7 @@ export async function POST(request: Request) {
         const resend = new Resend(process.env.RESEND_API_KEY);
         await resend.emails.send({
           from: "PRAN Compliance <notifications@pranapp.in>",
-          to: ["contact@pranapp.in"],
+          to: ["contact@pranglobal.com"],
           subject: `New KYC Application: ${org.legalName} (${profile.role})`,
           text: `A new KYC application has been submitted by ${profile.full_name} (${profile.email}) for organization "${org.legalName}". Please review in the Admin KYC console.`,
         });

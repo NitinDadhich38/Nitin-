@@ -3,5 +3,5 @@
 return [
     'api_key' => 're_xxxxxxxxxxxxxxxxxxxx',
     'from'    => 'PRAN Membership <membership@pranglobal.com>',
-    'to'      => 'contact@pranapp.in',
+    'to'      => 'contact@pranglobal.com',
 ];

@@ -66,7 +66,7 @@ export async function POST(request: Request) {
 
     // 5. Send team notification and sender auto-confirmation via Resend
     const apiKey = process.env.RESEND_API_KEY;
-    const to = process.env.PRAN_TEAM_EMAIL || "contact@pranapp.in";
+    const to = process.env.PRAN_TEAM_EMAIL || "contact@pranglobal.com";
     const from = process.env.PRAN_FROM_EMAIL || "PRAN <onboarding@resend.dev>";
 
     if (apiKey) {

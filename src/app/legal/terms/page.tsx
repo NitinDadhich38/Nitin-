@@ -142,7 +142,7 @@ export default function TermsPage() {
 
         <h2>9. Contact</h2>
         <p>
-          Questions about these terms: <a href="mailto:contact@pranapp.in">contact@pranapp.in</a>.
+          Questions about these terms: <a href="mailto:contact@pranglobal.com">contact@pranglobal.com</a>.
         </p>
       </Prose>
     </>

@@ -51,7 +51,7 @@ export const brand = {
 /** Public contact channels. WhatsApp is stored in wa.me's digits-only format. */
 export const pranSocial = {
   linkedin: "https://www.linkedin.com/company/pranapp",
-  email: "contact@pranapp.in",
+  email: "contact@pranglobal.com",
   whatsapp: "917296815012",
 } as const;
 
