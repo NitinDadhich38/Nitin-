@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url";
 import { json, readJson, staffCaller } from "@/lib/membership/api";
 import * as store from "@/lib/membership/store";
 import { sendMemberEmail } from "@/lib/membership-mail";
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
   const emailSent = member ? await sendMemberEmail(
     member.email,
     "Your PRAN footprint estimate is ready for member review",
-    `Hello ${member.full_name},\n\nYour PRAN footprint estimate for ${ledger.period_start ?? "the reporting period"} to ${ledger.period_end ?? ""} is ready in your private account for review. It includes its activity lines, factors, sources, working allowance and stated limitations. It remains a provisional internal estimate based on a method that has not yet had independent review; it is not an audit or verification opinion. Please confirm or correct the stated assumptions before sending the step back to PRAN.\n\nSign in at ${(process.env.NEXT_PUBLIC_SITE_URL || "https://pranglobal.com").replace(/\/$/, "")}/membership/sign-in\n\nPRAN`,
+    `Hello ${member.full_name},\n\nYour PRAN footprint estimate for ${ledger.period_start ?? "the reporting period"} to ${ledger.period_end ?? ""} is ready in your private account for review. It includes its activity lines, factors, sources, working allowance and stated limitations. It remains a provisional internal estimate based on a method that has not yet had independent review; it is not an audit or verification opinion. Please confirm or correct the stated assumptions before sending the step back to PRAN.\n\nSign in at ${siteOrigin}/membership/sign-in\n\nPRAN`,
   ) : false;
   return json({ ok: true, message: `Estimate shared with the member for review. ${emailSent ? "Member emailed." : "Member email was not sent; check mail configuration or local preview mode."}` });
 }

@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url";
 import { json, memberCaller, readJson, refusal } from "@/lib/membership/api";
 import * as store from "@/lib/membership/store";
 import type { Stage } from "@/lib/membership/types";
@@ -9,6 +10,7 @@ export async function POST(request: Request) {
   if (caller instanceof Response) return caller;
 
   const body = await readJson<{ stage?: Stage; note?: string; confirmReadback?: boolean | string }>(request);
+  if (body?.note != null && (typeof body.note !== "string" || body.note.length > 1500)) return json({ error: "Invalid note." }, 400);
   const stage = body?.stage;
   if (!stage || !["intake", "documents", "footprint"].includes(stage)) {
     return json({ error: "Unknown step." }, 400);
@@ -19,12 +21,12 @@ export async function POST(request: Request) {
 
   const result = await store.submitStage(caller.member.id, stage as "intake" | "documents" | "footprint", body?.note ?? null);
   if (!result.ok) return refusal(result);
-  const adminUrl = `${(process.env.NEXT_PUBLIC_SITE_URL || "https://pranglobal.com").replace(/\/$/, "")}/admin/members/${caller.member.member_no}`;
+  const adminUrl = `${siteOrigin}/admin/members/${caller.member.member_no}`;
   const mailSent = await mailTeam({
     subject: `PRAN member step submitted · ${caller.member.full_name} · ${stage}`,
     text: `${caller.member.full_name} (member ${caller.member.member_no}) submitted the ${stage} step. Review it in the admin workspace: ${adminUrl}.\n\nMember note: ${clean(body?.note?.trim() || "No note provided.")}`,
     replyTo: caller.member.email,
-  });
+  }).catch(() => false);
   const memberMail = await sendMemberEmail(
     caller.member.email,
     "PRAN received your submission",

@@ -1,3 +1,4 @@
+import { pranEmail, sender, teamAddress } from "./pran-email";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 /** Strip markup-ish characters from free text before it goes into an email. */
@@ -22,35 +23,22 @@ function outboundDisabled(): boolean {
     (process.env.PRAN_MEMBERSHIP_BACKEND === "local" || !process.env.NEXT_PUBLIC_SUPABASE_URL);
 }
 
-export async function sendMemberEmail(to: string, subject: string, text: string): Promise<boolean> {
-  if (outboundDisabled()) {
-    console.info("[membership] local preview: outbound email suppressed");
-    return false;
-  }
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return false;
+export async function sendMemberEmail(to: string, subject: string, text: string, internal = false, replyTo = teamAddress): Promise<boolean> {
+  if (outboundDisabled() || !process.env.RESEND_API_KEY) return false;
   try {
     const { Resend } = await import("resend");
-    const resend = new Resend(apiKey);
+    const resend = new Resend(process.env.RESEND_API_KEY);
     const result = await resend.emails.send({
-      from: process.env.PRAN_FROM_EMAIL || "PRAN <onboarding@resend.dev>",
-      to, subject, text,
+      from: sender, to, replyTo, ...pranEmail(subject, text, internal),
     });
-    if (result.error) {
-      console.error("[membership] member email rejected:", result.error.message);
-      return false;
-    }
-    return true;
-  } catch (error) {
-    console.error("[membership] member email failed:", error);
+    if (result.error) console.error("[PRAN mail] provider rejected message", result.error.name);
+    return Boolean(result.data?.id);
+  } catch {
+    console.error("[PRAN mail] provider unavailable");
     return false;
   }
 }
 
-/**
- * Sends one plain-text email to the PRAN team. Returns false when email is not
- * configured, so callers can tell the visitor honestly instead of pretending.
- */
 export async function mailTeam(opts: {
   subject: string;
   text: string;
@@ -59,35 +47,7 @@ export async function mailTeam(opts: {
   confirmSubject?: string;
   confirmText?: string;
 }): Promise<boolean> {
-  if (outboundDisabled()) {
-    console.info("[membership] local preview: outbound email suppressed");
-    return false;
-  }
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) {
-    console.error("[membership] RESEND_API_KEY is not configured; message not delivered");
-    return false;
-  }
-  const to = process.env.PRAN_TEAM_EMAIL || "contact@pranglobal.com";
-  const from = process.env.PRAN_FROM_EMAIL || "PRAN <onboarding@resend.dev>";
-  const { Resend } = await import("resend");
-  const resend = new Resend(apiKey);
-  const teamResult = await resend.emails.send({ from, to, replyTo: opts.replyTo, subject: opts.subject, text: opts.text });
-  if (teamResult.error) {
-    console.error("[membership] team email rejected:", teamResult.error.message);
-    return false;
-  }
-  if (opts.confirmTo && opts.confirmText) {
-    const confirmation = await resend.emails.send({
-      from,
-      to: opts.confirmTo,
-      subject: opts.confirmSubject || "PRAN Membership",
-      text: opts.confirmText,
-    });
-    if (confirmation.error) {
-      console.error("[membership] confirmation email rejected:", confirmation.error.message);
-      return false;
-    }
-  }
-  return true;
+  const accepted = await sendMemberEmail(teamAddress, opts.subject, opts.text, true, opts.replyTo);
+  if (!accepted || !opts.confirmTo || !opts.confirmText) return accepted;
+  return sendMemberEmail(opts.confirmTo, opts.confirmSubject || "PRAN Membership", opts.confirmText);
 }

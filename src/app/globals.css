@@ -294,3 +294,22 @@
   background: radial-gradient(circle at 50% 0%, rgba(5, 150, 105, 0.08) 0%, transparent 70%);
 }
 
+
+/* Avoid automatic focus zoom and keep native controls inside narrow forms. */
+@media (max-width: 767px) {
+  form :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 16px;
+  }
+  form label { min-width: 0; }
+}
+
+@media (max-width: 359px) {
+  h1:has(.hero-line) { font-size: 13vw; }
+}
+@media (max-width: 1023px) {
+  /* Keep the category scroller inside the marketplace preview. */
+  #marketplace .grid.items-center { grid-template-columns: minmax(0, 1fr); }
+  #marketplace .grid.items-center > * { min-width: 0; }
+}

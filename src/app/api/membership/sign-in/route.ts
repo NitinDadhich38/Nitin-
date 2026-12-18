@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url";
 import { NextResponse } from "next/server";
 
 import { json, readJson } from "@/lib/membership/api";
@@ -14,6 +15,7 @@ const GENERIC_REPLY = "If this email is eligible, a sign-in link has been sent. 
  * No local or email-only session is ever issued.
  */
 export async function POST(request: Request) {
+  if (process.env.NODE_ENV === "development" && process.env.PRAN_MEMBERSHIP_BACKEND === "local") return json({ error: "Email delivery is disabled in this local preview." }, 503);
   const body = await readJson<{ email?: string; as?: "member" | "staff" }>(request);
   if (!body?.email || typeof body.email !== "string" || body.email.length > 254) return json({ error: "Enter a valid email address." }, 400);
   const email = body.email.trim().toLowerCase();
@@ -29,21 +31,21 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
     let eligible = false;
     if (wantsStaff) {
-      const { data } = await admin.from("staff").select("id").ilike("email", email).eq("active", true).not("user_id", "is", null).maybeSingle();
+      const { data } = await admin.from("staff").select("id").eq("email", email).eq("active", true).not("user_id", "is", null).maybeSingle();
       eligible = Boolean(data);
     } else {
-      const { data } = await admin.from("member").select("id").ilike("email", email).maybeSingle();
+      const { data } = await admin.from("member").select("id").eq("email", email).maybeSingle();
       eligible = Boolean(data);
     }
 
     if (eligible) {
-      const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://pranglobal.com";
-      const next = wantsStaff ? "/admin/board" : "/membership/account";
-      const supabase = createSupabaseServerClient();
+      const origin = siteOrigin;
+      const next = wantsStaff ? "/admin/board" : "/membership/account/intake";
+      const supabase = await createSupabaseServerClient();
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {
-          shouldCreateUser: false,
+          shouldCreateUser: !wantsStaff,
           emailRedirectTo: `${origin.replace(/\/$/, "")}/api/auth/callback?next=${encodeURIComponent(next)}`,
         },
       });

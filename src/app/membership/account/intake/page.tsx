@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { ActionForm } from "@/components/membership/action-form";
 import { IntakeEditor } from "@/components/membership/intake-editor";
 import { LockedStage } from "@/components/membership/locked-stage";
 import { MemberPage } from "@/components/membership/member-page";
@@ -43,7 +42,7 @@ export default async function IntakePage() {
           <SectionLabel className="text-amber-900/70">Done, thank you · With PRAN</SectionLabel>
           <p className="mt-2 text-[14px] leading-relaxed text-amber-900">
             Sent on {dateTime(ctx.submissions.find((s) => s.stage === "intake")?.submitted_at ?? null)}.{" "}
-            {manager?.name ?? "Your PRAN contact"} will review these notes. If you are selected for the next step, PRAN will email you the document checklist and arrange the lifestyle interview after those files are checked. Nothing you wrote is lost.
+            {manager?.name ?? "Your PRAN contact"} will review these notes. PRAN will contact you to arrange your interview and confirm which records would be helpful. Nothing you wrote is lost.
           </p>
           {manager?.whatsapp && (
             <a
@@ -75,22 +74,6 @@ export default async function IntakePage() {
         </Panel>
       )}
 
-      {!readOnly && (
-        <Panel className="mt-5">
-          <SectionLabel>Send it to PRAN</SectionLabel>
-          <p className="mt-2 max-w-[62ch] text-[13.5px] leading-relaxed text-pran-forest/70">
-            Sending hands the step to PRAN. It does not lock the answers. PRAN reviews your request and, if selected, opens your documents step. The lifestyle interview follows document review.
-          </p>
-          <div className="mt-4">
-            <ActionForm
-              endpoint="/api/membership/submit"
-              payload={{ stage: "intake" }}
-              label="Send the intake to PRAN"
-              pendingLabel="Sending…"
-            />
-          </div>
-        </Panel>
-      )}
     </MemberPage>
   );
 }

@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function NewMemberPage({
   searchParams,
 }: {
-  searchParams: { requestId?: string };
+  searchParams: Promise<{ requestId?: string }>;
 }) {
   const ctx = await getStaffContext();
   const [allRequests, members] = await Promise.all([store.requests(), store.listMembers()]);
@@ -40,7 +40,7 @@ export default async function NewMemberPage({
         />
       }
     >
-      <AddMemberForm requests={waitingRequests} initialRequestId={searchParams.requestId ?? null} />
+      <AddMemberForm requests={waitingRequests} initialRequestId={(await searchParams).requestId ?? null} />
     </AdminPage>
   );
 }

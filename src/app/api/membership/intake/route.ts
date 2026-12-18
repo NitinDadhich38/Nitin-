@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   if (caller instanceof Response) return caller;
 
   const body = await readJson<{ code?: string; value?: string }>(request);
-  if (!body?.code) return json({ error: "A question code is required." }, 400);
+  if (caller.stage !== "intake" || typeof body?.code !== "string" || body.code.length > 80 || typeof body.value !== "string" || body.value.length > 2000) return json({ error: "A question code is required." }, 400);
 
   const result = await store.saveIntakeAnswer(caller.member.id, body.code, body.value ?? "");
   if (!result.ok) return refusal(result);

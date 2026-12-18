@@ -11,6 +11,8 @@ import { ClosingCta } from "@/components/marketing/closing-cta";
  * Section ids double as deep-link anchors and as capture targets for
  * scripts/shot.py, which reviews one section at a time at a real viewport.
  */
+export const metadata = { alternates: { canonical: "/" } };
+
 export default function Home() {
   return (
     <>

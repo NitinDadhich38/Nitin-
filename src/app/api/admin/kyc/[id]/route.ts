@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const adminCheck = await verifyAdminAuth();
@@ -14,7 +14,7 @@ export async function GET(
       return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
     }
 
-    const orgId = params.id;
+    const orgId = (await params).id;
     const admin = createAdminClient();
 
     const { data: org, error: orgError } = await admin

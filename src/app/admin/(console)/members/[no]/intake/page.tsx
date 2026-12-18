@@ -10,9 +10,9 @@ import * as store from "@/lib/membership/store";
 export const metadata: Metadata = { title: "Intake answers", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default async function IntakeAdminPage({ params }: { params: { no: string } }) {
+export default async function IntakeAdminPage({ params }: { params: Promise<{ no: string }> }) {
   const ctx = await getStaffContext();
-  const member = await store.memberByNo(Number(params.no));
+  const member = await store.memberByNo(Number((await params).no));
   if (!member) notFound();
   const intake = await store.intake(member.id);
 

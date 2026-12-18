@@ -58,8 +58,8 @@ export function RequestStatusCard({
 
   const isDark = variant === "dark";
   const shell = isDark
-    ? "rounded-[14px] border border-white/25 bg-white/10 p-7 text-left text-white backdrop-blur-sm"
-    : "rounded-[14px] border border-pran-forest/15 bg-white p-7 text-left shadow-[0_2px_4px_rgba(10,42,32,0.03)]";
+    ? "rounded-[14px] border border-white/25 bg-white/10 p-4 sm:p-7 [overflow-wrap:anywhere] text-left text-white backdrop-blur-sm"
+    : "rounded-[14px] border border-pran-forest/15 bg-white p-4 sm:p-7 [overflow-wrap:anywhere] text-left shadow-[0_2px_4px_rgba(10,42,32,0.03)]";
 
   const pillClass =
     req.member_opened

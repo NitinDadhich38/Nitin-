@@ -1,6 +1,5 @@
 import { json, readJson, staffCaller } from "@/lib/membership/api";
 import * as store from "@/lib/membership/store";
-import { currentStage } from "@/lib/membership/stages";
 import { sendMemberEmail } from "@/lib/membership-mail";
 
 export async function POST(request: Request) {
@@ -11,7 +10,7 @@ export async function POST(request: Request) {
   const member = await store.memberById(body.memberId);
   if (!member) return json({ error: "Member not found." }, 404);
   const state = await store.stageState(member.id);
-  if (currentStage(state.approvals) !== "footprint") return json({ error: "Schedule the lifestyle interview after PRAN approves the documents step." }, 409);
+  if (!state.submissions.some(s => s.stage === "intake")) return json({ error: "Schedule the lifestyle interview after the member sends their questionnaire." }, 409);
   const scheduledAt = `${body.scheduledAt}:00+05:30`;
   try {
     await store.scheduleInterview({ memberId: member.id, scheduledAt, duration: Number(body.duration), mode: body.mode, details: body.details, staffId: caller.staff.id, staffName: caller.staff.name });

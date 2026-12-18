@@ -13,9 +13,9 @@ import { isCompleteTwelveMonthPeriod } from "@/lib/membership/method-factors";
 export const metadata: Metadata = { title: "Review", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default async function ReviewPage({ params }: { params: { id: string } }) {
+export default async function ReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await getStaffContext();
-  const ledger = await store.ledgerById(params.id);
+  const ledger = await store.ledgerById((await params).id);
   if (!ledger) notFound();
   const member = await store.memberById(ledger.member_id);
 

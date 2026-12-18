@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { limited } from "@/lib/membership-mail";
+import { validateE164Phone } from "@/lib/membership/phone";
 import { submitMembershipRequest } from "@/lib/membership/request-submission";
 
 const schema = z.object({
@@ -34,12 +35,17 @@ export async function POST(request: Request) {
     const d = parsed.data;
     if (d.website_hp) return NextResponse.json({ ok: true });
 
+    const phoneCheck = validateE164Phone(d.phone);
+    if (!phoneCheck.ok) {
+      return NextResponse.json({ ok: false, error: phoneCheck.error }, { status: 400 });
+    }
+
     const origin = new URL(request.url).origin;
     const result = await submitMembershipRequest({
       origin,
       name: d.name,
       email: d.email,
-      phone: d.phone,
+      phone: phoneCheck.e164,
       city: d.city ?? null,
       planInterest: TIER_TO_PLAN[d.tier],
       contactPref: d.contact,

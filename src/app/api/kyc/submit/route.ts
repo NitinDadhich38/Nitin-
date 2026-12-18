@@ -3,11 +3,11 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAuditEvent } from "@/lib/audit";
 import { kycSubmissionSchema } from "@/lib/validations/auth";
-import { Resend } from "resend";
+import { sendMemberEmail } from "@/lib/membership-mail";
 
 export async function POST(request: Request) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const admin = createAdminClient();
 
     // 1. Authenticate user
@@ -216,13 +216,7 @@ export async function POST(request: Request) {
     // 7. Admin notification via Resend (optional, non-blocking)
     if (process.env.RESEND_API_KEY) {
       try {
-        const resend = new Resend(process.env.RESEND_API_KEY);
-        await resend.emails.send({
-          from: "PRAN Compliance <notifications@pranapp.in>",
-          to: ["contact@pranglobal.com"],
-          subject: `New KYC Application: ${org.legalName} (${profile.role})`,
-          text: `A new KYC application has been submitted by ${profile.full_name} (${profile.email}) for organization "${org.legalName}". Please review in the Admin KYC console.`,
-        });
+        await sendMemberEmail("contact@pranglobal.com", "New KYC application", `A new KYC application has been submitted by ${profile.full_name} (${profile.email}) for organization "${org.legalName}". Please review in the Admin KYC console.`, true);
       } catch (emailErr) {
         console.error("[Resend Notification Error]", emailErr);
       }

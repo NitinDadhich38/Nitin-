@@ -12,9 +12,9 @@ import { ledgerReviewErrors } from "@/lib/membership/ledger";
 export const metadata: Metadata = { title: "Publish", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default async function PublishPage({ params }: { params: { id: string } }) {
+export default async function PublishPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await getStaffContext();
-  const ledger = await store.ledgerById(params.id);
+  const ledger = await store.ledgerById((await params).id);
   if (!ledger) notFound();
   const checks = ledgerReviewErrors(ledger);
   const reviewerRecorded = Boolean(ledger.checked_by && ledger.checked_by !== "Not independently checked" && ledger.checked_by !== ledger.prepared_by);

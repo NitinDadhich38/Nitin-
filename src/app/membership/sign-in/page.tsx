@@ -12,10 +12,10 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default function SignInPage({
+export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: { error?: string };
+  searchParams: Promise<{ error?: string }>;
 }) {
   return (
     <div className="min-h-screen bg-pran-cream">
@@ -35,7 +35,7 @@ export default function SignInPage({
 
         <div className="lg:w-[54%]">
           <div className="rounded-panel border border-pran-forest/12 bg-white p-6 shadow-[0_2px_4px_rgba(10,42,32,0.03),0_24px_48px_-32px_rgba(10,42,32,0.35)] sm:p-8">
-            {searchParams.error === "verification_failed" && (
+            {(await searchParams).error === "verification_failed" && (
               <p className="mb-4 rounded-lg bg-rose-50 px-3 py-2 text-[13px] text-rose-800">
                 That sign-in link expired or was already used. Request a new one.
               </p>

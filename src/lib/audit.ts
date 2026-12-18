@@ -22,7 +22,7 @@ export async function logAuditEvent({
   metadata = {},
 }: AuditLogOptions): Promise<void> {
   try {
-    const headerList = headers();
+    const headerList = await headers();
     const forwardedFor = headerList.get("x-forwarded-for");
     const ipAddress = forwardedFor ? forwardedFor.split(",")[0].trim() : null;
     const userAgent = headerList.get("user-agent") || null;

@@ -1,3 +1,5 @@
+import { sendMemberEmail } from "@/lib/membership-mail";
+import { contactReceipt, teamAddress } from "@/lib/pran-email";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -64,67 +66,12 @@ export async function POST(request: Request) {
     const cleanInterest = sanitize(data.interest);
     const cleanMessage = sanitize(data.message);
 
-    // 5. Send team notification and sender auto-confirmation via Resend
-    const apiKey = process.env.RESEND_API_KEY;
-    const to = process.env.PRAN_TEAM_EMAIL || "contact@pranglobal.com";
-    const from = process.env.PRAN_FROM_EMAIL || "PRAN <onboarding@resend.dev>";
-
-    if (apiKey) {
-      try {
-        const { Resend } = await import("resend");
-        const resend = new Resend(apiKey);
-
-        // Internal team notification
-        await resend.emails.send({
-          from,
-          to,
-          replyTo: cleanEmail,
-          subject: `[PRAN Enquiry] ${cleanInterest} — ${cleanName}`,
-          text: [
-            `Name: ${cleanName}`,
-            `Email: ${cleanEmail}`,
-            `Company: ${cleanCompany}`,
-            `Phone: ${cleanPhone}`,
-            `Interest: ${cleanInterest}`,
-            `IP: ${ip}`,
-            "",
-            cleanMessage,
-          ].join("\n"),
-        }).catch((err) => console.error("[contact] internal notification error:", err));
-
-        // Auto-reply confirmation to sender
-        await resend.emails.send({
-          from,
-          to: cleanEmail,
-          subject: "We've received your enquiry — PRAN",
-          text: [
-            `Hi ${cleanName},`,
-            "",
-            `Thank you for contacting PRAN. We have received your enquiry regarding ${cleanInterest} and our team will get back to you.`,
-            "",
-            "Your message:",
-            `"${cleanMessage}"`,
-            "",
-            "Best regards,",
-            "PRAN Global Team",
-            "https://pranglobal.com",
-          ].join("\n"),
-        }).catch((err) => console.error("[contact] user confirmation error:", err));
-      } catch (err) {
-        console.error("[contact] Resend error:", err);
-      }
-    } else {
-      console.info("[contact] Submission received (Resend API key not configured):", {
-        cleanName,
-        cleanEmail,
-        cleanInterest,
-      });
-    }
-
-    return NextResponse.json({
-      ok: true,
-      message: `Thank you, ${cleanName}! Your enquiry has been received. Our team will be in touch.`,
-    });
+    const delivered = await sendMemberEmail(teamAddress, "New website enquiry",
+      [cleanName, cleanEmail, cleanCompany, cleanPhone, cleanInterest, "", cleanMessage].join("\n"), true, cleanEmail);
+    if (!delivered) return NextResponse.json({ ok: false, error: "We could not deliver your enquiry. Please email contact@pranglobal.com." }, { status: 503 });
+    const receipt = contactReceipt(cleanName);
+    const confirmationSent = await sendMemberEmail(cleanEmail, receipt.subject, receipt.text);
+    return NextResponse.json({ ok: true, confirmationSent, message: "Your enquiry is with the PRAN team." });
   } catch (error: any) {
     console.error("[contact] Server exception:", error);
     return NextResponse.json({ ok: false, error: "An unexpected error occurred. Please try again." }, { status: 500 });

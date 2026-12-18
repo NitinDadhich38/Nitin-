@@ -12,9 +12,9 @@ import { STAGE_META, STAGE_ORDER, currentStage, nextStage, stageStatus } from "@
 export const metadata: Metadata = { title: "Stage approvals", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default async function StagesPage({ params }: { params: { no: string } }) {
+export default async function StagesPage({ params }: { params: Promise<{ no: string }> }) {
   const ctx = await getStaffContext();
-  const member = await store.memberByNo(Number(params.no));
+  const member = await store.memberByNo(Number((await params).no));
   if (!member) notFound();
   const state = await store.stageState(member.id);
   const stage = currentStage(state.approvals);

@@ -64,7 +64,7 @@ export interface Db {
   themes: Record<string, "removals" | "community" | "balanced">;
 }
 
-const DATA_DIR = path.join(process.cwd(), ".local-membership");
+const DATA_DIR = path.join(process.cwd(), ".local-membership", process.env.NODE_ENV === "development" && process.env.PRAN_REVIEW === "1" ? "review" : ".");
 const DATA_FILE = path.join(DATA_DIR, "db.json");
 
 function freshDb(): Db {
@@ -747,6 +747,7 @@ export async function recordPayment(input: {
 }
 
 export interface CreateMemberInput {
+  staffId: string;
   requestId: string | null;
   fullName: string;
   email: string;
@@ -896,11 +897,13 @@ export async function decideRequest(
   requestId: string,
   decision: "accepted" | "declined",
   staffName: string,
+  staffId: string,
   note?: string | null,
 ): Promise<GateResult> {
   const db = read();
   const req = db.requests.find((r) => r.id === requestId);
   if (!req) return { ok: false, code: "nothing_submitted", reason: "No such request." };
+  if (req.decision !== "pending") return { ok: false, code: "nothing_submitted", reason: "Already decided." };
   req.decision = decision;
   req.decided_by = staffName;
   req.decided_at = nowIso();

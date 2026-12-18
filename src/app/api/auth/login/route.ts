@@ -21,7 +21,7 @@ export async function POST(request: Request) {
 
     const { email, password } = result.data;
     const admin = createAdminClient();
-    const supabase = createClient();
+    const supabase = await createClient();
 
     // 1. Check if account is locked
     const { data: profile } = await admin

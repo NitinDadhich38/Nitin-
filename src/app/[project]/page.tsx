@@ -51,16 +51,17 @@ export function generateStaticParams() {
   return getProjects().map((p) => ({ project: p.pranCode }));
 }
 
-export function generateMetadata({
+export async function generateMetadata({
   params,
 }: {
-  params: { project: string };
-}): Metadata {
-  const project = getProjectByCode(params.project);
+  params: Promise<{ project: string }>;
+}): Promise<Metadata> {
+  const project = getProjectByCode((await params).project);
   if (!project) return { title: "Project not found" };
   return {
     title: `${project.name} · ${project.pranCode}`,
     description: project.description,
+    alternates: { canonical: "/" + project.slug },
   };
 }
 
@@ -72,12 +73,12 @@ const documentRecords = [
   "Registry issuance record",
 ];
 
-export default function ProjectPage({
+export default async function ProjectPage({
   params,
 }: {
-  params: { project: string };
+  params: Promise<{ project: string }>;
 }) {
-  const project = getProjectByCode(params.project);
+  const project = getProjectByCode((await params).project);
   if (!project) notFound();
 
   /* Everything real we hold on this project, merged from the portfolio, the

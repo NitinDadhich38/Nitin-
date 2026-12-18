@@ -5,8 +5,8 @@ import { cookies } from "next/headers";
  * Supabase client for Server Components, Route Handlers, and Server Actions.
  * Reads/writes the auth session via cookies. Access is still governed by RLS.
  */
-export function createClient() {
-  const cookieStore = cookies();
+export async function createClient() {
+  const cookieStore = await cookies();
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

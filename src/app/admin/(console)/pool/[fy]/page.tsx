@@ -10,15 +10,15 @@ import * as store from "@/lib/membership/store";
 export const metadata: Metadata = { title: "The pool", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default async function PoolPage({ params }: { params: { fy: string } }) {
+export default async function PoolPage({ params }: { params: Promise<{ fy: string }> }) {
   const ctx = await getStaffContext();
-  const view = await store.pool(params.fy);
+  const view = await store.pool((await params).fy);
 
   return (
     <AdminPage
       ctx={ctx}
       active="/admin/pool/FY2026-27"
-      title={`The pool, ${params.fy}`}
+      title={`The pool, ${(await params).fy}`}
       line="The total is the sum of published footprints, not a number someone adds up in a sheet."
       meta={<Pill tone="neutral">{view.status}</Pill>}
       rail={
@@ -73,8 +73,8 @@ export default async function PoolPage({ params }: { params: { fy: string } }) {
           ))}
         </ul>
         <p className="mt-4 text-[12.5px] leading-relaxed text-pran-forest/55">
-          Next: <Link href={`/admin/pool/${params.fy}/quotes`} className="underline underline-offset-4">three quotes and the gate</Link>, then{" "}
-          <Link href={`/admin/pool/${params.fy}/retirement`} className="underline underline-offset-4">purchase, retirement and serials</Link>.
+          Next: <Link href={`/admin/pool/${(await params).fy}/quotes`} className="underline underline-offset-4">three quotes and the gate</Link>, then{" "}
+          <Link href={`/admin/pool/${(await params).fy}/retirement`} className="underline underline-offset-4">purchase, retirement and serials</Link>.
         </p>
       </Panel>
     </AdminPage>

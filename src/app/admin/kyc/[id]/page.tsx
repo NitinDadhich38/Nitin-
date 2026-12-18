@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import {
   ShieldCheck,
   Building2,
@@ -22,13 +22,9 @@ import {
 import { Button } from "@/components/ui/button";
 import type { KycStatus } from "@/types/auth";
 
-export default function AdminKycReviewDetailPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default function AdminKycReviewDetailPage() {
   const router = useRouter();
-  const orgId = params.id;
+  const { id: orgId } = useParams<{ id: string }>();
 
   const [loading, setLoading] = React.useState(true);
   const [data, setData] = React.useState<any>(null);

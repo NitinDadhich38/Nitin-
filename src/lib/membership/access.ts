@@ -24,10 +24,10 @@ export interface MemberContext {
 /** Who is signed in, in whichever backend is answering. */
 async function currentMemberId(): Promise<string | null> {
   if (demoMode()) {
-    const session = getSession();
+    const session = await getSession();
     return session?.kind === "member" ? session.memberId : null;
   }
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -38,10 +38,10 @@ async function currentMemberId(): Promise<string | null> {
 
 async function currentStaffId(): Promise<string | null> {
   if (demoMode()) {
-    const session = getSession();
+    const session = await getSession();
     return session?.kind === "staff" ? session.staffId : null;
   }
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

@@ -106,7 +106,7 @@ export function LightForm({ endpoint, submitLabel, done, children, consentText }
 
   if (state === "done") {
     return (
-      <div className="rounded-[14px] border border-pran-forest/20 bg-white p-8 text-center" role="status">
+      <div className="rounded-[14px] border border-pran-forest/20 bg-white p-4 sm:p-8 text-center" role="status">
         <p className="font-display text-2xl font-medium text-pran-forest">{done.title}</p>
         <p className="mx-auto mt-3 max-w-[46ch] text-pran-forest/75">{done.body}</p>
         {receipt?.refCode && (
@@ -138,7 +138,7 @@ export function LightForm({ endpoint, submitLabel, done, children, consentText }
       </div>
       {children}
       <label className="flex items-start gap-3 text-sm leading-snug text-pran-forest/75">
-        <input name="consent" type="checkbox" required className="mt-1 h-4 w-4 accent-pran-forest" />
+        <input name="consent" type="checkbox" required className="mt-0.5 h-5 w-5 shrink-0 sm:mt-1 sm:h-4 sm:w-4 accent-pran-forest" />
         <span>
           {consentText || "I agree that PRAN may use these details to reply to this request, as described in the"}{" "}
           <Link href="/legal/privacy" className="underline underline-offset-2">
@@ -152,7 +152,7 @@ export function LightForm({ endpoint, submitLabel, done, children, consentText }
           {error}
         </p>
       )}
-      <button type="submit" disabled={state === "sending"} className={lf.button}>
+      <button type="submit" disabled={state === "sending"} className={lf.button + " max-sm:w-full max-sm:px-3"}>
         {state === "sending" ? "Sending..." : submitLabel}
       </button>
     </form>

@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
+  experimental: { cpus: 3 },
   // Build a self-contained runtime bundle for HostEasy's Node application entry.
   output: "standalone",
   // HostEasy packaging uses an isolated output directory so it does not disturb
@@ -7,6 +9,12 @@ const nextConfig = {
   distDir: process.env.PRAN_BUILD_DIST_DIR || ".next",
   async headers() {
     return [
+      ...["/admin/:path*", "/membership/account/:path*", "/membership/request/status", "/api/:path*", "/dashboard/:path*", "/style-guide/:path*"].map(source => ({
+        source, headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      })),
       {
         source: "/:path*",
         headers: [
@@ -28,7 +36,7 @@ const nextConfig = {
           },
           {
             key: "Referrer-Policy",
-            value: "strict-origin-when-cross-origin",
+            value: "no-referrer",
           },
           {
             key: "Permissions-Policy",
@@ -38,7 +46,9 @@ const nextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
+              "base-uri 'self'",
+              "object-src 'none'",
+              "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' blob: data: https: https://*.supabase.co",
               "font-src 'self' data:",

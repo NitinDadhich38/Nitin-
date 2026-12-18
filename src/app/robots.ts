@@ -1,7 +1,8 @@
+import { siteOrigin } from "@/lib/site-url";
 import { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://pranglobal.com";
+  const baseUrl = siteOrigin;
 
   return {
     rules: [

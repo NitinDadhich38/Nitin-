@@ -62,12 +62,12 @@ export function decodeSession(raw: string | undefined): Session | null {
   }
 }
 
-export function getSession(): Session | null {
-  return decodeSession(cookies().get(COOKIE)?.value);
+export async function getSession(): Promise<Session | null> {
+  return decodeSession((await cookies()).get(COOKIE)?.value);
 }
 
-export function setSessionCookie(session: Session): void {
-  cookies().set(COOKIE, encodeSession(session), {
+export async function setSessionCookie(session: Session): Promise<void> {
+  (await cookies()).set(COOKIE, encodeSession(session), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -76,6 +76,6 @@ export function setSessionCookie(session: Session): void {
   });
 }
 
-export function clearSessionCookie(): void {
-  cookies().set(COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
+export async function clearSessionCookie(): Promise<void> {
+  (await cookies()).set(COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
 }

@@ -15,7 +15,7 @@ function slugify(text: string): string {
 
 export async function POST(request: Request) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const admin = createAdminClient();
 
     // 1. Authenticate user

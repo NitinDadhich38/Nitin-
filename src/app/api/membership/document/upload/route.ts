@@ -5,7 +5,6 @@ import { json, memberCaller } from "@/lib/membership/api";
 import * as store from "@/lib/membership/store";
 import { canOpenStage } from "@/lib/membership/stages";
 import { demoMode } from "@/lib/membership/session";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mailTeam } from "@/lib/membership-mail";
 
@@ -47,7 +46,7 @@ export async function POST(request: Request) {
     await fs.mkdir(path.dirname(localPath), { recursive: true });
     await fs.writeFile(localPath, bytes, { flag: "wx" });
   } else {
-    const supabase = createClient();
+    const supabase = createAdminClient();
     const { error } = await supabase.storage.from("membership").upload(relativePath, bytes, { contentType: file.type, upsert: false });
     if (error) return json({ error: `Upload failed: ${error.message}` }, 502);
   }
@@ -57,7 +56,7 @@ export async function POST(request: Request) {
     if (demoMode()) {
       await fs.rm(path.join(process.cwd(), ".local-membership", "uploads", caller.member.id, documentId, filename), { force: true });
     } else {
-      await createClient().storage.from("membership").remove([relativePath]);
+      await createAdminClient().storage.from("membership").remove([relativePath]);
     }
     return json({ error: saved.reason }, 400);
   }

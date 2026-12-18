@@ -17,7 +17,7 @@ export async function POST(request: Request) {
 
     const { email } = result.data;
     const origin = new URL(request.url).origin;
-    const supabase = createClient();
+    const supabase = await createClient();
 
     // Request password reset email from Supabase Auth
     const { error } = await supabase.auth.resetPasswordForEmail(email, {

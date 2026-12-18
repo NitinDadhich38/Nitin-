@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     }
 
     const { password } = result.data;
-    const supabase = createClient();
+    const supabase = await createClient();
 
     const {
       data: { user },

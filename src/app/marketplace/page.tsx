@@ -6,6 +6,7 @@ import { IrecBand } from "@/components/marketplace/irec-band";
 import { pageImages } from "@/lib/images";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/marketplace" },
   title: "Marketplace",
   description:
     "Browse verified carbon-credit projects across global registries — afforestation, renewable energy, blue carbon, and more. Filter by registry, type, country, and price.",

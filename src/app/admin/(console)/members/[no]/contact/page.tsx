@@ -11,9 +11,9 @@ import * as store from "@/lib/membership/store";
 export const metadata: Metadata = { title: "Contact", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default async function ContactAdminPage({ params }: { params: { no: string } }) {
+export default async function ContactAdminPage({ params }: { params: Promise<{ no: string }> }) {
   const ctx = await getStaffContext();
-  const member = await store.memberByNo(Number(params.no));
+  const member = await store.memberByNo(Number((await params).no));
   if (!member) notFound();
   const manager = await store.staffById(member.manager_id);
   const text = CONTACT_TEMPLATE(member.full_name.split(" ")[0], memberNo(member.member_no));

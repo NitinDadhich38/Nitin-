@@ -5,6 +5,7 @@ import { pageImages } from "@/lib/images";
 import { ReadingProgress } from "@/components/resources/reading-progress";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/legal/privacy" },
   title: "Privacy Policy",
   description:
     "How PRAN collects and uses information for internal platform, marketplace, and membership operations.",

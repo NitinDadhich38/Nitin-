@@ -37,7 +37,7 @@ export default async function DocumentsPage() {
   const docs = await store.documents(ctx.member.id);
   const submitted = isSubmitted("documents", ctx.submissions);
   const outstanding = docs.filter((d) => d.status === "requested" || d.status === "rejected");
-  const readOnly = submitted || ctx.stage !== "documents";
+  const readOnly = ctx.stage !== "documents" || (submitted && outstanding.length === 0);
 
   return (
     <MemberPage
@@ -92,7 +92,7 @@ export default async function DocumentsPage() {
                       <Pill tone={pill.tone}>{pill.label}</Pill>
                     </Td>
                     <Td className="text-right">
-                      {!readOnly && (d.status === "requested" || d.status === "rejected") ? (
+                      {!submitted && !readOnly && (d.status === "requested" || d.status === "rejected") ? (
                         <div className="flex min-w-[160px] flex-col items-end gap-2">
                           <DocumentUpload documentId={d.id} />
                           {(d.status === "requested" || d.status === "rejected") && <ActionForm
@@ -142,7 +142,7 @@ export default async function DocumentsPage() {
         </Panel>
       </div>
 
-      {!readOnly && (
+      {!submitted && !readOnly && (
         <Panel className="mt-5">
           <SectionLabel>Send them to PRAN</SectionLabel>
           <p className="mt-2 max-w-[62ch] text-[13.5px] leading-relaxed text-pran-forest/70">

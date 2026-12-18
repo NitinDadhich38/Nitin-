@@ -3,11 +3,11 @@ import { verifyAdminAuth } from "@/lib/admin-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAuditEvent } from "@/lib/audit";
 import type { KycStatus, AuditAction } from "@/types/auth";
-import { Resend } from "resend";
+import { sendMemberEmail } from "@/lib/membership-mail";
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const adminCheck = await verifyAdminAuth();
@@ -15,7 +15,7 @@ export async function POST(
       return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
     }
 
-    const orgId = params.id;
+    const orgId = (await params).id;
     const json = await request.json();
     const { status, reason, notes } = json as {
       status: KycStatus;
@@ -82,7 +82,6 @@ export async function POST(
 
     if (primaryUser?.email && process.env.RESEND_API_KEY) {
       try {
-        const resend = new Resend(process.env.RESEND_API_KEY);
         const subject = `PRAN KYC Status Update: ${status}`;
         let bodyText = `Hello ${primaryUser.full_name},\n\nYour organization KYC application for ${org.legal_name} has been updated to: ${status}.\n\n`;
 
@@ -94,12 +93,7 @@ export async function POST(
           bodyText += `Your application could not be approved due to:\n"${reason || "Documentation mismatch"}"\nPlease contact compliance if you wish to appeal: contact@pranglobal.com`;
         }
 
-        await resend.emails.send({
-          from: "PRAN Compliance <notifications@pranapp.in>",
-          to: [primaryUser.email],
-          subject,
-          text: bodyText,
-        });
+        await sendMemberEmail(primaryUser.email, subject, bodyText);
       } catch (emailErr) {
         console.error("[Email Notification Error]", emailErr);
       }

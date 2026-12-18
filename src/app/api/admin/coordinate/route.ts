@@ -1,3 +1,4 @@
+import { sendMemberEmail } from "@/lib/membership-mail";
 import { json, readJson, staffCaller } from "@/lib/membership/api";
 import * as store from "@/lib/membership/store";
 
@@ -19,40 +20,12 @@ export async function POST(request: Request) {
   const req = await store.requestById(body.requestId);
   if (!req) return json({ error: "No such request." }, 404);
 
+  if (req.decision !== "accepted") return json({ error: "Approve the request first." }, 409);
   const text = body.message.trim();
   const subject = body.subject?.trim() || `PRAN Membership — next step (Ref REQ-${req.id.slice(-6).toUpperCase()})`;
 
-  if (body.channel === "email") {
-    if (process.env.NODE_ENV !== "production" &&
-      (process.env.PRAN_MEMBERSHIP_BACKEND === "local" || !process.env.NEXT_PUBLIC_SUPABASE_URL)) {
-      return json({ error: "Outbound email is disabled in the local membership preview." }, 503);
-    }
-    const apiKey = process.env.RESEND_API_KEY;
-    if (!apiKey) {
-      return json(
-        { error: "RESEND_API_KEY is not configured, so the email was not sent. Use Open in WhatsApp instead." },
-        503,
-      );
-    }
-    const from = process.env.PRAN_FROM_EMAIL || "PRAN <onboarding@resend.dev>";
-    try {
-      const { Resend } = await import("resend");
-      const resend = new Resend(apiKey);
-      const res = await resend.emails.send({
-        from,
-        to: req.email,
-        subject,
-        text,
-      });
-      if (res.error) {
-        return json({ error: `Email could not be sent: ${res.error.message}` }, 502);
-      }
-    } catch (err) {
-      return json(
-        { error: err instanceof Error ? err.message : "Email could not be sent right now." },
-        502,
-      );
-    }
+  if (body.channel === "email" && !await sendMemberEmail(req.email, subject, text)) {
+    return json({ error: "Email unavailable. Please check mail configuration or coordinate through WhatsApp." }, 502);
   }
 
   const entry = await store.logMessage({

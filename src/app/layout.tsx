@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { SiteChrome } from "@/components/shared/site-chrome";
@@ -26,16 +27,16 @@ const geistMono = localFont({
   weight: "100 900",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://pranglobal.com";
+const siteUrl = siteOrigin;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "PRAN: Financial Infrastructure for Carbon Markets",
+    default: "PRAN Global | Carbon Credits in India & Personal Footprints",
     template: "%s | PRAN",
   },
   description:
-    "PRAN connects carbon-market participants through a marketplace for registry-backed projects and transparent settlement records.",
+    "Explore carbon credit projects in India and beyond. PRAN helps households estimate personal emissions, plan reductions and track carbon credit retirement.",
   keywords: [
     "carbon credits",
     "carbon market infrastructure",
@@ -51,15 +52,12 @@ export const metadata: Metadata = {
   authors: [{ name: "PRAN Global", url: siteUrl }],
   creator: "PRAN",
   publisher: "PRAN",
-  alternates: {
-    canonical: "/",
-  },
+
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: siteUrl,
     siteName: "PRAN",
-    title: "PRAN: Financial Infrastructure for Carbon Markets",
+    title: "PRAN Global | Carbon Credits in India & Personal Footprints",
     description:
       "A marketplace for registry-backed carbon projects with clear transaction records.",
     images: [
@@ -73,7 +71,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "PRAN: Financial Infrastructure for Carbon Markets",
+    title: "PRAN Global | Carbon Credits in India & Personal Footprints",
     description:
       "Registry-backed carbon projects and transparent market records.",
     images: ["/img/marketplace-hero.webp"],
@@ -90,7 +88,8 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: "/favicon.ico",
+    icon: "/pran.png",
+    apple: "/pran.png",
   },
 };
 
@@ -99,7 +98,7 @@ const jsonLdOrg = {
   "@type": "Organization",
   name: "PRAN",
   url: siteUrl,
-  logo: `${siteUrl}/favicon.ico`,
+  logo: `${siteUrl}/pran.png`,
   description:
     "PRAN provides a marketplace for registry-backed carbon projects and transparent transaction records.",
   contactPoint: {

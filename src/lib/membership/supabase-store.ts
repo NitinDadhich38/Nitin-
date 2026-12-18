@@ -70,13 +70,13 @@ function fail(message: string): never {
 /* ─────────────────────────── identity ─────────────────────────── */
 
 export async function memberByUserId(userId: string): Promise<Member | null> {
-  const { data, error } = await user().from("member").select("*").eq("user_id", userId).maybeSingle();
+  const { data, error } = await (await user()).from("member").select("*").eq("user_id", userId).maybeSingle();
   if (error) fail(error.message);
   return (data as Member) ?? null;
 }
 
 export async function staffByUserId(userId: string): Promise<Staff | null> {
-  const { data, error } = await user().from("staff").select("*").eq("user_id", userId).eq("active", true).maybeSingle();
+  const { data, error } = await (await user()).from("staff").select("*").eq("user_id", userId).eq("active", true).maybeSingle();
   if (error) fail(error.message);
   return (data as Staff) ?? null;
 }
@@ -94,7 +94,7 @@ export async function staffByEmail(email: string): Promise<Staff | null> {
 }
 
 export async function memberById(id: string): Promise<Member | null> {
-  const { data, error } = await user().from("member").select("*").eq("id", id).maybeSingle();
+  const { data, error } = await (await user()).from("member").select("*").eq("id", id).maybeSingle();
   if (error) fail(error.message);
   return (data as Member) ?? null;
 }
@@ -186,19 +186,10 @@ export async function submitStage(
   });
   if (!gate.ok) return gate;
 
-  // The insert policy requires the stage to equal the member's current stage,
-  // so this is refused by the database too if anything above is wrong.
-  const { error } = await user()
-    .from("stage_submission")
-    .insert({ member_id: memberId, stage, note: note && note.trim() ? note.trim() : null });
-  if (error) return { ok: false, code: "nothing_submitted", reason: error.message };
-
-  if (stage === "intake") {
-    await user()
-      .from("intake")
-      .update({ status: "submitted", submitted_at: new Date().toISOString() })
-      .eq("member_id", memberId);
-  }
+  // The database trigger closes the draft in this same transaction.
+  const { error } = await admin().from("stage_submission")
+    .insert({ member_id: memberId, stage, note: note?.trim() || null });
+  if (error) return { ok: false, code: "nothing_submitted", reason: "Submission failed. Refresh and check the current step." };
 
   await admin().from("timeline_event").insert({
     member_id: memberId,
@@ -251,10 +242,10 @@ export async function pendingApprovals() {
 /* ─────────────────────────── records ─────────────────────────── */
 
 export async function intakeFor(memberId: string): Promise<Intake | null> {
-  const { data, error } = await user().from("intake").select("*").eq("member_id", memberId).maybeSingle();
+  const { data, error } = await (await user()).from("intake").select("*").eq("member_id", memberId).maybeSingle();
   if (error) fail(error.message);
   if (!data) return null;
-  const answers = await user().from("intake_answer").select("*").eq("intake_id", data.id);
+  const answers = await (await user()).from("intake_answer").select("*").eq("intake_id", data.id);
   if (answers.error) fail(answers.error.message);
   const order = new Map(PRE_INTERVIEW_QUESTIONS.map((q, idx) => [q.code, idx]));
   const mapped = (answers.data ?? []).map((a: Record<string, unknown>) => ({
@@ -274,7 +265,7 @@ export async function intakeFor(memberId: string): Promise<Intake | null> {
 export const intake = intakeFor;
 
 export async function documents(memberId: string): Promise<DocumentRow[]> {
-  const { data, error } = await user().from("document").select("*").eq("member_id", memberId).order("due_at");
+  const { data, error } = await (await user()).from("document").select("*").eq("member_id", memberId).order("due_at");
   if (error) fail(error.message);
   return (data as DocumentRow[]) ?? [];
 }
@@ -286,7 +277,7 @@ export async function payments(memberId: string): Promise<Payment[]> {
 }
 
 export async function timeline(memberId: string): Promise<TimelineEvent[]> {
-  const { data, error } = await user()
+  const { data, error } = await (await user())
     .from("timeline_event")
     .select("*")
     .eq("member_id", memberId)
@@ -297,7 +288,7 @@ export async function timeline(memberId: string): Promise<TimelineEvent[]> {
 }
 
 export async function ledgerFor(memberId: string): Promise<Ledger | null> {
-  const { data, error } = await user()
+  const { data, error } = await (await user())
     .from("ledger")
     .select("*")
     .eq("member_id", memberId)
@@ -317,12 +308,13 @@ export async function adminLedgerFor(memberId: string): Promise<Ledger | null> {
 }
 
 async function withChildren(ledger: Ledger): Promise<Ledger> {
-  const client = user();
+  const client = await user();
   const [lines, assumptions, exclusions] = await Promise.all([
     client.from("ledger_line").select("*, factor(key)").eq("ledger_id", ledger.id),
     client.from("assumption").select("*").eq("ledger_id", ledger.id),
     client.from("exclusion").select("*").eq("ledger_id", ledger.id),
   ]);
+  if (lines.error || assumptions.error || exclusions.error) fail("Could not load the complete ledger.");
   return {
     ...ledger,
     lines: ((lines.data ?? []) as Array<Record<string, unknown>>).map((line) => ({
@@ -418,6 +410,7 @@ export async function saveLedgerCalculation(input: {
     factor_set: "PRAN Method v1 factor transcription (draft, not independently reviewed)",
   } as Ledger);
   const { error: updateError } = await client.from("ledger").update({
+    checked_by: null, status: "draft", prepared_by: input.staffId,
     factor_set_id: factorSetId, method_version: calculated.method_version,
     factor_set: calculated.factor_set, total_tco2e: calculated.total_tco2e,
     margin_tco2e: calculated.margin_tco2e, credit_need_tco2e: calculated.credit_need_tco2e,
@@ -495,7 +488,7 @@ export async function requestById(id: string): Promise<MemberRequest | null> {
 
 export async function requestByToken(token: string): Promise<PublicRequestStatus | null> {
   const cleanToken = token.trim();
-  if (!cleanToken) return null;
+  if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(cleanToken)) return null;
   const { data, error } = await admin().rpc("get_request_status", { p_token: cleanToken });
   if (error) fail(error.message);
   const row = Array.isArray(data) ? data[0] : data;
@@ -553,7 +546,7 @@ export async function certificates(): Promise<Certificate[]> {
 }
 
 export async function poolNote(fy: string): Promise<PoolNote | null> {
-  const { data, error } = await user().from("pool_note").select("*").eq("fy", fy).order("published_at", { ascending: false }).limit(1).maybeSingle();
+  const { data, error } = await (await user()).from("pool_note").select("*").eq("fy", fy).order("published_at", { ascending: false }).limit(1).maybeSingle();
   if (error) fail(error.message);
   return (data as PoolNote) ?? null;
 }
@@ -603,11 +596,11 @@ export async function saveIntakeAnswer(memberId: string, code: string, value: st
   if (intakeRow.status !== "draft") {
     return { ok: false, code: "not_current_stage", reason: "The intake is closed: PRAN has already approved it." };
   }
-  const { error } = await user()
+  const { error } = await (await user())
     .from("intake_answer")
     .update({ value_text: value, answered_at: new Date().toISOString(), answered_by: "member" })
     .eq("intake_id", intakeRow.id)
-    .eq("question_code", code);
+    .eq("question_code", code).select("id").single();
   if (error) return { ok: false, code: "nothing_submitted", reason: error.message };
   return { ok: true, code: "ok" };
 }
@@ -617,13 +610,13 @@ export async function markDocumentUnavailable(docId: string, memberId: string): 
     .from("document")
     .update({ status: "not_available", note: "Marked unavailable by the member." })
     .eq("id", docId)
-    .eq("member_id", memberId);
+    .eq("member_id", memberId).in("status", ["requested","rejected"]).select("id").single();
   if (error) return { ok: false, code: "nothing_submitted", reason: error.message };
   return { ok: true, code: "ok" };
 }
 
 export async function documentReceived(docId: string, memberId: string, storagePath: string): Promise<GateResult> {
-  const { data, error } = await user().from("document").update({
+  const { data, error } = await admin().from("document").update({
     status: "received", storage_path: storagePath, uploaded_at: new Date().toISOString(), note: null,
   }).eq("id", docId).eq("member_id", memberId).in("status", ["requested", "rejected"]).select("id").maybeSingle();
   if (error) return { ok: false, code: "nothing_submitted", reason: error.message };
@@ -665,7 +658,7 @@ export async function confirmAssumption(
   memberId: string,
   action: "confirmed" | "corrected",
 ): Promise<GateResult> {
-  const { error } = await user()
+  const { error } = await (await user())
     .from("assumption")
     .update({ status: action, confirmed_at: new Date().toISOString(), confirmed_by: memberId })
     .eq("id", assumptionId);
@@ -674,7 +667,7 @@ export async function confirmAssumption(
 }
 
 export async function setRecognition(memberId: string, value: "private" | "public"): Promise<GateResult> {
-  const { error } = await user()
+  const { error } = await (await user())
     .from("member")
     .update({ recognition: value, recognition_changed_at: new Date().toISOString() })
     .eq("id", memberId);
@@ -732,99 +725,20 @@ export async function createMember(input: {
   phone: string;
   city: string | null;
   plan: "one" | "two";
+  staffId: string;
   staffName: string;
   payment: { amount: number; receivedOn: string; reference: string; method: Payment["method"]; reserve: number; fee: number };
 }): Promise<{ ok: true; member: Member } | { ok: false; reason: string }> {
-  if (!input.payment.reference.trim()) return { ok: false, reason: "The bank reference is the record. It cannot be empty." };
-  if (input.payment.reserve + input.payment.fee !== input.payment.amount) {
-    return { ok: false, reason: "The reserve and the fee have to add up to the amount received." };
-  }
-  const staff = (await staffList())[0];
-  if (!staff) return { ok: false, reason: "No active staff row to attribute this to." };
-  const targetEmail = input.email.trim().toLowerCase();
-  const { data: conflictStaff } = await admin().from("staff").select("id").ilike("email", targetEmail).eq("active", true).maybeSingle();
-  if (conflictStaff) {
-    return { ok: false, reason: "That email belongs to a PRAN staff account. Staff and member accounts must stay separate." };
-  }
-  if (!input.requestId) return { ok: false, reason: "A membership request must be accepted before opening an account." };
-  const { data: acceptedRequest, error: requestError } = await admin()
-    .from("member_request")
-    .select("id, email, decision")
-    .eq("id", input.requestId)
-    .maybeSingle();
-  if (requestError || !acceptedRequest || acceptedRequest.decision !== "accepted") {
-    return { ok: false, reason: "Only an accepted membership request can be opened." };
-  }
-  if (acceptedRequest.email.trim().toLowerCase() !== targetEmail) {
-    return { ok: false, reason: "The member email must match the accepted request." };
-  }
-
-  // The member number is issued by the sequence, never typed.
-  const { data: created, error } = await admin()
-    .from("member")
-    .insert({
-      full_name: input.fullName.trim(),
-      email: input.email.trim().toLowerCase(),
-      phone: input.phone.trim(),
-      city: input.city?.trim() || null,
-      plan_code: input.plan,
-      fy_pool: "FY2026-27",
-      manager_id: staff.id,
-    })
-    .select("*")
-    .single();
-  if (error || !created) return { ok: false, reason: error?.message ?? "Could not create the member." };
-
-  const member = created as Member;
-
-  // The payment is part of the same action: no member exists without it.
-  const { error: payError } = await admin().from("payment").insert({
-    member_id: member.id,
-    kind: "joining",
-    amount_inr: input.payment.amount,
-    received_on: input.payment.receivedOn,
-    reference: input.payment.reference.trim(),
-    method: input.payment.method,
-    reserve_portion: input.payment.reserve,
-    fee_portion: input.payment.fee,
-    recorded_by: staff.id,
-  });
-  if (payError) {
-    await admin().from("member").delete().eq("id", member.id);
-    return { ok: false, reason: `Payment refused, member not created: ${payError.message}` };
-  }
-
-  const { data: intakeRow } = await admin()
-    .from("intake")
-    .insert({ member_id: member.id, fy: member.fy_pool, status: "draft" })
-    .select("id")
-    .single();
-  if (intakeRow?.id) {
-    await admin()
-      .from("intake_answer")
-      .insert(
-        PRE_INTERVIEW_QUESTIONS.map((q) => ({
-          intake_id: intakeRow.id,
-          section: q.section,
-          question_code: q.code,
-          prompt: q.prompt,
-          data_class: q.cls,
-        })),
-      );
-  }
-  await admin().from("timeline_event").insert({
-    member_id: member.id,
-    kind: "member",
-    text: `Membership opened. Number ${String(member.member_no).padStart(3, "0")} issued.`,
-    visible_to_member: true,
-  });
-  await admin().from("audit_log").insert({
-    actor: staff.id,
-    member_id: member.id,
-    action: "Member created",
-    detail: `Number ${String(member.member_no).padStart(3, "0")} issued after payment`,
-  });
-  return { ok: true, member };
+  const { staffId, requestId, payment, fullName, email, phone, city, plan } = input;
+  const { data, error } = await admin().rpc("open_paid_member", {
+    p_staff: staffId, p_request: requestId,
+    p_details: { fullName, email, phone, city, plan, ...payment },
+    p_questions: PRE_INTERVIEW_QUESTIONS,
+  }).single();
+  if (error || !data) return { ok: false, reason: error?.code === "23505"
+    ? "This request, email or transfer reference is already recorded."
+    : "Account could not be opened. Check approval, email, transfer and database setup." };
+  return { ok: true, member: data as Member };
 }
 
 export async function createRequest(input: {
@@ -876,9 +790,10 @@ export async function decideRequest(
   requestId: string,
   decision: "accepted" | "declined",
   staffName: string,
+  staffId: string,
   note?: string | null,
 ): Promise<GateResult> {
-  const staff = (await staffList())[0];
+  const staff = await staffById(staffId);
   const { error } = await admin()
     .from("member_request")
     .update({
@@ -887,8 +802,8 @@ export async function decideRequest(
       decided_at: new Date().toISOString(),
       decision_note: note?.trim() || null,
     })
-    .eq("id", requestId);
-  if (error) return { ok: false, code: "nothing_submitted", reason: error.message };
+    .eq("id", requestId).eq("decision", "pending").select("id").single();
+  if (error) return { ok: false, code: "nothing_submitted", reason: "Request unavailable or already decided." };
   if (staff) {
     await admin().from("audit_log").insert({
       actor: staff.id,

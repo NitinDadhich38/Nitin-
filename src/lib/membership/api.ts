@@ -40,12 +40,12 @@ export interface MemberCaller {
 }
 
 export async function memberCaller(): Promise<MemberCaller | NextResponse> {
-  const session = getSession();
+  const session = await getSession();
   let memberId: string | null = null;
   if (demoMode()) {
     memberId = session?.kind === "member" ? session.memberId : null;
   } else {
-    const supabase = createSupabaseServerClient();
+    const supabase = await createSupabaseServerClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -61,12 +61,12 @@ export async function memberCaller(): Promise<MemberCaller | NextResponse> {
 }
 
 export async function staffCaller(): Promise<{ staff: NonNullable<Awaited<ReturnType<typeof store.staffById>>> } | NextResponse> {
-  const session = getSession();
+  const session = await getSession();
   let staffId: string | null = null;
   if (demoMode()) {
     staffId = session?.kind === "staff" ? session.staffId : null;
   } else {
-    const supabase = createSupabaseServerClient();
+    const supabase = await createSupabaseServerClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();

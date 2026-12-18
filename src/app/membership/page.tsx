@@ -16,13 +16,14 @@ import { cn } from "@/lib/utils";
 const HERO = pageImages.membershipHero;
 
 export const metadata: Metadata = {
-  title: "Membership",
+  alternates: { canonical: "/membership" },
+  title: "Personal Carbon Footprint Membership in India",
   description:
-    "PRAN Membership: a belief before it is anything else. Responsibility grows with success.",
+    "Request a private review of your household carbon footprint. Measure emissions from homes, cars and flights, explore reductions and track credit retirement.",
   openGraph: {
     title: "PRAN Membership. Own your impact.",
     description:
-      "A belief before it is anything else. Responsibility grows with success.",
+      "A private review of your homes, travel and household emissions.",
     images: [HERO],
   },
 };

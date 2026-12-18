@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url";
 import { json, readJson, refusal, staffCaller } from "@/lib/membership/api";
 import * as store from "@/lib/membership/store";
 import { sendMemberEmail } from "@/lib/membership-mail";
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
   const emailSent = await sendMemberEmail(
     member.email,
     approved ? "A PRAN document was checked" : "A PRAN document needs an update",
-    `Hello ${member.full_name},\n\n${approved ? `PRAN checked and accepted: ${doc.label} (${doc.period}).` : `Please upload a replacement for ${doc.label} (${doc.period}). PRAN’s note: ${body.note?.trim()}`}\n\nSign in at ${(process.env.NEXT_PUBLIC_SITE_URL || "https://pranglobal.com").replace(/\/$/, "")}/membership/account/documents\n\nPRAN`,
+    `Hello ${member.full_name},\n\n${approved ? `PRAN checked and accepted: ${doc.label} (${doc.period}).` : `Please upload a replacement for ${doc.label} (${doc.period}). PRAN’s note: ${body.note?.trim()}`}\n\nSign in at ${siteOrigin}/membership/account/documents\n\nPRAN`,
   );
   return json({ ok: true, message: `${approved ? "Document verified." : "Document sent back."} ${emailSent ? "Member emailed." : "Email not sent; check mail settings or local preview mode."}` });
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "./action-form";
 import { useState } from "react";
 
 import { ClassChip } from "@/components/membership/ui";
@@ -132,7 +133,7 @@ export function IntakeEditor({ questions, readOnly }: { questions: Question[]; r
                     {readOnly ? (
                       <p className="mt-2 rounded-lg bg-pran-cream px-3 py-2 text-[13.5px] leading-relaxed text-pran-forest/80">
                         {values[q.question_code] || (
-                          <span className="text-pran-forest/40">Skipped. Becomes an assumption.</span>
+                          <span className="text-pran-forest/40">Skipped. Discuss at interview.</span>
                         )}
                       </p>
                     ) : (
@@ -140,7 +141,9 @@ export function IntakeEditor({ questions, readOnly }: { questions: Question[]; r
                         id={q.question_code}
                         value={values[q.question_code]}
                         rows={2}
-                        onChange={(e) => setValues((v) => ({ ...v, [q.question_code]: e.target.value }))}
+                        maxLength={2000}
+                        readOnly={state[q.question_code] === "saving"}
+                        onChange={(e) => { const value = e.currentTarget.value; setValues((v) => ({ ...v, [q.question_code]: value })); }}
                         onBlur={(e) => void save(q.question_code, e.target.value)}
                         placeholder="Roughly is fine — leave blank to skip."
                         className="mt-2 w-full resize-y rounded-btn border border-pran-forest/20 bg-white px-3 py-2.5 text-[14px] leading-relaxed text-pran-forest placeholder:text-pran-forest/35 focus:border-pran-forest focus:outline-none focus:ring-1 focus:ring-pran-forest"
@@ -183,10 +186,16 @@ export function IntakeEditor({ questions, readOnly }: { questions: Question[]; r
       })}
 
       {!readOnly && (
-        <p className="text-[12.5px] leading-relaxed text-pran-forest/50">
-          Every question can be skipped. A skipped question becomes an assumption in your footprint, with your name on
-          it, rather than a blank.
-        </p>
+        <div className="space-y-4 rounded-card bg-white p-5 text-sm text-pran-forest">
+          <p>Answer at least one question. We can discuss the rest during your interview. Sending closes your draft for review.</p>
+          {Object.values(state).includes("error") ? (
+            <p role="alert">An answer did not save. Return to the field marked “Not saved” and leave it again to retry.</p>
+          ) : Object.values(state).includes("saving") ? (
+            <p role="status">Saving your answers…</p>
+          ) : activeIndex === sections.length - 1 && Object.values(values).some(v => v.trim()) ? (
+            <ActionForm endpoint="/api/membership/submit" payload={{ stage: "intake" }} label="Send questionnaire to PRAN" pendingLabel="Sending…" />
+          ) : <p>Continue to the final part to submit.</p>}
+        </div>
       )}
     </div>
   );

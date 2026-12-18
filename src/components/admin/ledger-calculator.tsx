@@ -18,7 +18,7 @@ export function LedgerCalculator({ ledgerId, initialLines = [], initialPeriodSta
   const calculated = useMemo(() => lines.map((line) => {
     const factor = METHOD_FACTORS.find((item) => item.key === line.factorKey)!;
     const activity = Number(line.activity);
-    const tco2e = line.activity === "" || !Number.isFinite(activity) ? 0 : calculateActivity(activity, factor);
+    const tco2e = line.activity === "" || !Number.isFinite(activity) || activity < 0 ? 0 : calculateActivity(activity, factor);
     const allowance = tco2e * METHOD_UNCERTAINTY_PCT[line.dataClass] / 100;
     return { factor, activity, tco2e, allowance };
   }), [lines]);
@@ -56,7 +56,7 @@ export function LedgerCalculator({ ledgerId, initialLines = [], initialPeriodSta
         <div>
           <p className="text-[11px] uppercase tracking-[0.15em] text-pran-forest/50">Private ledger calculator · Method v1.1 draft</p>
           <h2 className="mt-2 font-display text-2xl text-pran-forest">Build the activity ledger</h2>
-          <p className="mt-2 max-w-3xl text-[13px] leading-relaxed text-pran-forest/65">Enter activity from documents or an explicitly cited manual source. Each row is activity × factor ÷ 1,000 (for kg factors), or direct tonnes for the food survey placeholder. Excluded rows stay visible and are not included in totals.</p>
+          <p className="mt-2 max-w-3xl text-[13px] leading-relaxed text-pran-forest/65">Enter activity from documents or an explicitly cited manual source. Each row is activity × factor ÷ 1,000 (for kg factors), including externally documented kg CO₂e. Use allocated quantities. Confirm grid factors against the reporting year before use. Excluded rows stay visible and are not included in totals.</p>
         </div>
         <button type="button" onClick={() => setLines((rows) => [...rows, blank()])} className="rounded-lg border border-pran-forest/25 px-3 py-2 text-[12px] font-medium text-pran-forest hover:bg-white">Add line</button>
       </div>

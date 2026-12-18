@@ -15,9 +15,9 @@ import { STAGE_META, STAGE_ORDER, currentStage, nextStage, stageStatus } from "@
 export const metadata: Metadata = { title: "Member", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default async function MemberAdminPage({ params }: { params: { no: string } }) {
+export default async function MemberAdminPage({ params }: { params: Promise<{ no: string }> }) {
   const ctx = await getStaffContext();
-  const member = await store.memberByNo(Number(params.no));
+  const member = await store.memberByNo(Number((await params).no));
   if (!member) notFound();
 
   const [state, ledger, adminLedger, docs, pays, intakeRow] = await Promise.all([
@@ -143,10 +143,10 @@ export default async function MemberAdminPage({ params }: { params: { no: string
               </p>
             )}
           </Panel>
-          {stage === "footprint" && adminLedger?.status !== "with_member" && adminLedger?.status !== "published" && (
+          {state.submissions.some(s => s.stage === "intake") && adminLedger?.status !== "with_member" && adminLedger?.status !== "published" && (
             <Panel>
               <SectionLabel>Lifestyle interview</SectionLabel>
-              <p className="mt-2 text-[12.5px] leading-relaxed text-pran-forest/65">The document step is approved. Confirm a time from the member’s preferred slots, then the member receives an email and a timeline entry.</p>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-pran-forest/65">The questionnaire is ready for review. Confirm a time from the member’s preferred slots, then the member receives an email and a timeline entry.</p>
               <InterviewScheduler memberId={member.id} />
             </Panel>
           )}

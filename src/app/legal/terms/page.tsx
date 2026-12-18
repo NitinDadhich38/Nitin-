@@ -5,6 +5,7 @@ import { pageImages } from "@/lib/images";
 import { ReadingProgress } from "@/components/resources/reading-progress";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/legal/terms" },
   title: "Terms of Service",
   description:
     "Terms for marketplace business verification and personal membership requests.",

@@ -8,6 +8,7 @@ import {
   RequestStatusCard,
   saveRequestToken,
 } from "@/components/membership/request-status-card";
+import { PhoneInput } from "@/components/membership/phone-input";
 import type { PublicRequestStatus } from "@/lib/membership/types";
 
 const field =
@@ -137,10 +138,12 @@ export function InvitationForm() {
           Email
           <input name="email" type="email" required maxLength={255} autoComplete="email" className={`${field} mt-1.5`} />
         </label>
-        <label className="block text-sm text-white/80">
-          Phone (optional)
-          <input name="phone" type="tel" maxLength={30} autoComplete="tel" className={`${field} mt-1.5`} />
-        </label>
+        <div className="block text-sm text-white/80">
+          <span>Phone (optional)</span>
+          <div className="mt-1.5">
+            <PhoneInput name="phone" variant="dark" />
+          </div>
+        </div>
         <label className="block text-sm text-white/80">
           Who invited you, or spoke for you (optional)
           <input name="referrer" maxLength={200} className={`${field} mt-1.5`} />

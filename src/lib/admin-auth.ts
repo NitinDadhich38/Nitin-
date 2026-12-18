@@ -12,7 +12,7 @@ export interface AdminAuthResult {
  * and is explicitly registered with role === 'ADMIN' in user_profiles.
  */
 export async function verifyAdminAuth(): Promise<AdminAuthResult> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const admin = createAdminClient();
 
   const {

@@ -5,6 +5,7 @@ import { pageImages } from "@/lib/images";
 import { ReadingProgress } from "@/components/resources/reading-progress";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/legal/compliance" },
   title: "Compliance Framework",
   description:
     "How PRAN handles claims, certificates, and greenwashing risk — and the limits of what PRAN does in the carbon market.",

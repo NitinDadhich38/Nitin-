@@ -13,9 +13,9 @@ export const dynamic = "force-dynamic";
 export default async function RequestStatusPage({
   searchParams,
 }: {
-  searchParams: { token?: string };
+  searchParams: Promise<{ token?: string }>;
 }) {
-  const token = searchParams.token?.trim() ?? "";
+  const token = (await searchParams).token?.trim() ?? "";
   const req = token ? await store.requestByToken(token) : null;
   const statusUrl = token ? `/membership/request/status?token=${encodeURIComponent(token)}` : "/membership/request";
 

@@ -10,6 +10,7 @@ import { pranSocial, whatsappLink, responseTimeWindow } from "@/lib/config";
 import { pageImages } from "@/lib/images";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/contact" },
   title: "Contact",
   description:
     "Talk to the PRAN team about buying credits, listing a project, or reporting. Tell us which side of the market you're on.",

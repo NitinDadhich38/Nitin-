@@ -15,6 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/about" },
   title: "Why We Exist",
   description:
     "PRAN is not a green brand. It is the financial-infrastructure layer for the carbon market: transparent, verifiable, and honest by design.",

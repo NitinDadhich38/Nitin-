@@ -1,3 +1,5 @@
+import { requestReceipt } from "@/lib/pran-email";
+import { siteOrigin } from "@/lib/site-url";
 import { clean, mailTeam } from "@/lib/membership-mail";
 import { demoMode } from "@/lib/membership/session";
 import * as store from "@/lib/membership/store";
@@ -45,7 +47,8 @@ export async function submitMembershipRequest(input: SubmitRequestInput) {
     mail_state: "failed",
   });
 
-  const statusUrl = `${input.origin}/membership/request/status?token=${encodeURIComponent(saved.status_token)}`;
+  const origin = siteOrigin;
+  const statusUrl = `${origin}/membership/request/status?token=${encodeURIComponent(saved.status_token)}`;
   const refCode = `REQ-${saved.id.slice(-6).toUpperCase()}`;
 
   // Local preview must never send sample requests to real inboxes. Keep the
@@ -59,6 +62,7 @@ export async function submitMembershipRequest(input: SubmitRequestInput) {
     };
   }
 
+  const receipt = requestReceipt(name, refCode, statusUrl);
   let sent = false;
   try {
     sent = await mailTeam({
@@ -78,19 +82,8 @@ export async function submitMembershipRequest(input: SubmitRequestInput) {
         note ?? "(no note)",
       ].join("\n"),
       confirmTo: email,
-      confirmSubject: `Your PRAN Membership request (${refCode})`,
-      confirmText: [
-        `Hello ${name},`,
-        "",
-        "Thank you. We have your request for PRAN Membership. A person from PRAN will review it and reply personally on the channel you chose.",
-        "Nothing is charged by sending this request.",
-        "",
-        `Reference: ${refCode}`,
-        `Check your request status anytime: ${statusUrl}`,
-        "",
-        "PRAN",
-        "https://pranglobal.com",
-      ].join("\n"),
+      confirmSubject: receipt.subject,
+      confirmText: receipt.text,
     });
   } catch (err) {
     console.error("[membership-request] mail delivery failed:", err);
@@ -98,7 +91,7 @@ export async function submitMembershipRequest(input: SubmitRequestInput) {
   }
 
   if (sent) {
-    await store.updateRequestMailState(saved.id, "sent");
+    await store.updateRequestMailState(saved.id, "sent").catch(() => console.warn("[PRAN] Mail status update failed"));
   }
 
   return {

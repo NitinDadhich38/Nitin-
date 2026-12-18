@@ -7,9 +7,9 @@ import { createClient as createSupabaseServerClient } from "@/lib/supabase/serve
 export async function POST(request: Request) {
   const body = await readJson<{ to?: string }>(request);
   const redirectTo = body?.to === "/admin/sign-in" ? "/admin/sign-in" : "/membership/sign-in";
-  clearSessionCookie();
+  await clearSessionCookie();
   if (!demoMode()) {
-    await createSupabaseServerClient().auth.signOut().catch(() => undefined);
+    await (await createSupabaseServerClient()).auth.signOut().catch(() => undefined);
   }
   return NextResponse.json({ ok: true, message: "Signed out.", redirect: redirectTo });
 }

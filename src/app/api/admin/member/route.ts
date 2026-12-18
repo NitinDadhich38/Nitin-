@@ -1,3 +1,5 @@
+import { siteOrigin } from "@/lib/site-url";
+import { z } from "zod";
 import { json, readJson, staffCaller } from "@/lib/membership/api";
 import * as store from "@/lib/membership/store";
 import type { Payment } from "@/lib/membership/types";
@@ -11,22 +13,21 @@ export async function POST(request: Request) {
   const caller = await staffCaller();
   if (caller instanceof Response) return caller;
 
-  const body = await readJson<{
-    requestId?: string | null;
-    fullName?: string;
-    email?: string;
-    phone?: string;
-    city?: string;
-    plan?: "one" | "two";
-    amount?: number | string;
-    receivedOn?: string;
-    reference?: string;
-    method?: Payment["method"];
-    reserve?: number | string;
-    fee?: number | string;
-  }>(request);
-
-  if (!body) return json({ error: "Nothing to create." }, 400);
+  const money = z.union([z.string().trim(), z.number()]).transform(String)
+    .pipe(z.string().regex(/^\d{1,12}(\.\d{1,2})?$/)).transform(Number);
+  const parsed = z.object({
+    requestId: z.string().min(1).max(80), fullName: z.string().trim().min(2).max(120),
+    email: z.email(), phone: z.string().max(30), city: z.string().max(120).nullable(),
+    plan: z.enum(["one","two"]), confirmed: z.literal(true),
+    method: z.enum(["neft","rtgs","upi","cheque"]), reference: z.string().trim().min(1).max(120),
+    amount: money, reserve: money, fee: money, receivedOn: z.iso.date(),
+  }).safeParse(await readJson(request));
+  if (!parsed.success) return json({ error: "Verify the applicant, payment date, reference and all three amounts." }, 400);
+  const body = parsed.data;
+  const paise = (v: number) => Math.round(v * 100);
+  if (!body.amount || paise(body.amount) !== paise(body.fee) + paise(body.reserve) ||
+      body.receivedOn > new Date(Date.now() + 19800000).toISOString().slice(0,10))
+    return json({ error: "Check the transfer date and ensure fee plus reserve equals the positive payment." }, 400);
 
   const result = await store.createMember({
     requestId: body.requestId ?? null,
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
     phone: String(body.phone ?? ""),
     city: body.city ?? null,
     plan: body.plan === "one" ? "one" : "two",
-    staffName: caller.staff.name,
+    staffName: caller.staff.name, staffId: caller.staff.id,
     payment: {
       amount: Number(body.amount ?? 0),
       receivedOn: body.receivedOn || new Date().toISOString().slice(0, 10),
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
   });
 
   if (!result.ok) return json({ error: result.reason }, 400);
-  const signInUrl = `${(process.env.NEXT_PUBLIC_SITE_URL || "https://pranglobal.com").replace(/\/$/, "")}/membership/sign-in`;
+  const signInUrl = `${siteOrigin}/membership/sign-in`;
   const welcomeSent = await sendMemberEmail(
     result.member.email,
     "Your PRAN member access is ready",

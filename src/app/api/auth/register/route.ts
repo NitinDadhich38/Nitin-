@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     const { email, password, fullName, phone, role } = result.data;
     const origin = new URL(request.url).origin;
 
-    const supabase = createClient();
+    const supabase = await createClient();
     const admin = createAdminClient();
 
     // Sign up with Supabase Auth

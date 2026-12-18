@@ -85,7 +85,7 @@ export function AddMemberForm({
           fee,
           method,
           reference,
-          receivedOn,
+          receivedOn, confirmed,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {

@@ -72,9 +72,11 @@ export function byCategory(lines: LedgerLine[]): Array<{ category: string; tco2e
 /** Human release checks for a new draft; these do not validate the source method. */
 export function ledgerReviewErrors(ledger: Ledger, reviewerName?: string): string[] {
   const errors: string[] = [];
-  if (!ledger.lines.length) errors.push("Add at least one activity line.");
+  if (!ledger.lines.some(line => !line.is_excluded && line.tco2e > 0)) errors.push("Add at least one activity line.");
   if (!isCompleteTwelveMonthPeriod(ledger.period_start ?? "", ledger.period_end ?? "")) errors.push("Record one complete twelve-month reporting period.");
   if (ledger.lines.some((line) => !line.source_label?.trim() || !methodFactor(line.factor_key))) errors.push("Every line needs a source note and a listed factor key.");
+  if (ledger.lines.some(line => !line.is_excluded && ["grid_in_2025_26", "t_and_d_2023_24"].includes(line.factor_key)))
+    errors.push("Replace provisional grid values with a documented calculation for the reporting year.");
   const largest = [...ledger.lines.filter((line) => !line.is_excluded)].sort((a, b) => b.tco2e - a.tco2e).slice(0, 3);
   if (largest.some((line) => !line.reperformed)) errors.push("Re-perform the three largest included lines from their source evidence.");
   if (ledger.assumptions.some((assumption) => assumption.status === "open")) errors.push("Resolve or record every open assumption.");

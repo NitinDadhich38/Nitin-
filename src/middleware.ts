@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url";
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -13,7 +14,7 @@ export async function middleware(request: NextRequest) {
   // Origin headers with credentialed CORS, which would expose signed-in APIs.
   if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
     const origin = request.headers.get("origin");
-    if (origin && origin !== request.nextUrl.origin) {
+    if (origin && origin !== (process.env.NODE_ENV === "production" || process.env.PRAN_REVIEW === "1" ? siteOrigin : request.nextUrl.origin)) {
       return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
     }
   }
@@ -90,6 +91,11 @@ export async function middleware(request: NextRequest) {
     const deny = (status: 401 | 403) => isAdminApi
       ? NextResponse.json({ error: status === 401 ? "Authentication required." : "Access denied." }, { status })
       : NextResponse.redirect(new URL("/admin/sign-in", request.url));
+    // Isolated loopback preview uses the signed local session. Each console
+    // page/API verifies its signature and staff row in getStaffContext/staffCaller.
+    if (process.env.NODE_ENV === "development" && process.env.PRAN_MEMBERSHIP_BACKEND === "local" &&
+        !process.env.NEXT_PUBLIC_SUPABASE_URL && !pathname.includes("/kyc") &&
+        request.cookies.has("pran_ms_session")) return supabaseResponse;
     if (!user || !supabase) return deny(401);
 
     const { data: staff } = await supabase.from("staff").select("id").eq("user_id", user.id).eq("active", true).maybeSingle();

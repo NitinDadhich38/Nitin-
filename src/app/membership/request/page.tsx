@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LightForm } from "@/components/membership/light-form";
 import { lf } from "@/components/membership/light-styles";
+import { PhoneInput } from "@/components/membership/phone-input";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/membership/request" },
   title: "Request membership",
   description: "Tell PRAN a little about yourself. A person will reply personally.",
 };
@@ -20,7 +22,7 @@ export default function RequestMembershipPage() {
           Membership is by invitation and stays small. Tell us a little about yourself and a person
           will reply personally. Sending this does not charge you or commit you to anything.
         </p>
-        <div className="mt-10 rounded-[14px] border border-pran-forest/15 bg-pran-sand/60 p-6 sm:p-8">
+        <div className="mt-10 rounded-[14px] border border-pran-forest/15 bg-pran-sand/60 p-4 min-[375px]:p-6 sm:p-8">
           <LightForm
             endpoint="/api/membership-request"
             submitLabel="Send my request"
@@ -29,7 +31,7 @@ export default function RequestMembershipPage() {
               body: "We have your request. A person from PRAN will read it and reply on the channel you chose. Nothing has been charged.",
             }}
           >
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <label className={lf.label}>
                 Name
                 <input name="name" required minLength={2} maxLength={100} autoComplete="name" className={lf.input} />
@@ -38,10 +40,12 @@ export default function RequestMembershipPage() {
                 Email
                 <input name="email" type="email" required maxLength={255} autoComplete="email" className={lf.input} />
               </label>
-              <label className={lf.label}>
-                Phone, with country code
-                <input name="phone" type="tel" required minLength={6} maxLength={30} autoComplete="tel" className={lf.input} />
-              </label>
+              <div className={lf.label}>
+                <span>Phone</span>
+                <div className="mt-1.5">
+                  <PhoneInput name="phone" required variant="light" />
+                </div>
+              </div>
               <label className={lf.label}>
                 City (optional)
                 <input name="city" maxLength={100} autoComplete="address-level2" className={lf.input} />
@@ -76,9 +80,7 @@ export default function RequestMembershipPage() {
           </LightForm>
         </div>
         <p className="mt-8 text-sm text-pran-forest/60">
-          Already invited and paid?{" "}
-          <Link href="/membership/sign-in" className="underline underline-offset-2">Sign in to your member account</Link>.
-          {" "}Already sent a request? Open the private status link from your confirmation email.{" "}
+          Already sent a request? Open the private status link from your confirmation email.{" "}
           <Link href="/membership" className="underline underline-offset-2">Back to membership</Link>
         </p>
       </div>

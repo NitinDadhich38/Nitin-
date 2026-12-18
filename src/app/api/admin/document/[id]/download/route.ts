@@ -8,10 +8,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 const types: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png" };
 
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const caller = await staffCaller();
   if (caller instanceof Response) return caller;
-  const doc = (await store.allDocuments()).find((row) => row.id === params.id);
+  const { id } = await params;
+  const doc = (await store.allDocuments()).find((row) => row.id === id);
   if (!doc?.storage_path || doc.status === "requested" || doc.status === "not_available") {
     return NextResponse.json({ error: "No uploaded file is available." }, { status: 404 });
   }

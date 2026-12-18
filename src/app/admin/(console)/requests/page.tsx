@@ -1,3 +1,4 @@
+import { PersonalInvitation } from "@/components/admin/personal-invitation";
 import type { Metadata } from "next";
 
 import { AdminPage } from "@/components/admin/admin-page";
@@ -47,6 +48,7 @@ export default async function AdminRequestsPage() {
         />
       }
     >
+      <PersonalInvitation sender={ctx.staff.name} />
       <RequestsBoard items={items} />
     </AdminPage>
   );
