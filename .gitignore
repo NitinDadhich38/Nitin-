@@ -5,6 +5,7 @@ node_modules/
 
 # Next.js
 .next/
+.next-hosteasy/
 out/
 build/
 dist/
@@ -50,3 +51,27 @@ Thumbs.db
 
 # Misc
 *.pem
+
+# Local design-review screenshots (scripts/shot.py)
+.screenshots/
+.chrome-shot-profile/
+.next-export/
+
+# Operational scripts & sensitive artifacts
+fix.php
+*.zip
+*.docx
+*.pdf
+hosteasy_deploy/
+.hosteasy-release/
+.pran_codes.json
+New folder/
+
+# Membership local preview data (never committed)
+.local-membership/
+
+# membership-app build output and deps
+membership-app/node_modules/
+membership-app/.next/
+membership-app/out/
+membership-app/php/mail-config.php

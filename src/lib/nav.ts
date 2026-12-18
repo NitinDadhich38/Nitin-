@@ -1,81 +1,27 @@
-/**
- * Single source of truth for site navigation (header + footer).
- * Routes follow Architecture.md §2. Pages are built through Stage A/B/C;
- * links may 404 until their page exists.
- */
-
-export type NavLink = { label: string; href: string };
+/** Shared, intentionally small navigation for the PRAN header and footer. */
+export type NavLink = { label: string; href: string; locked?: boolean };
 export type NavGroup = { label: string; href?: string; children?: NavLink[] };
 
 export const mainNav: NavGroup[] = [
+  { label: "Membership", href: "/membership" },
   { label: "Marketplace", href: "/marketplace" },
-  {
-    label: "Carbon Intelligence",
-    children: [
-      { label: "Procurement & Decision Intelligence", href: "/intelligence/procurement" },
-      { label: "AI ESG Reporting", href: "/intelligence/esg" },
-      { label: "AI BRSR Reporting", href: "/intelligence/brsr" },
-      { label: "AI CBAM Alignment", href: "/intelligence/cbam" },
-    ],
-  },
-  {
-    label: "Solutions",
-    children: [
-      { label: "Enterprise", href: "/solutions/enterprise" },
-      { label: "Government", href: "/solutions/government" },
-      { label: "Project Developers", href: "/solutions/developers" },
-      { label: "General Public", href: "/solutions/public" },
-    ],
-  },
-  { label: "Dashboard", href: "/dashboard" },
-  {
-    label: "Resources",
-    children: [
-      { label: "Blog & Insights", href: "/resources/blog" },
-      { label: "Compliance Library", href: "/resources/compliance-library" },
-      { label: "India CCTS Explainer", href: "/resources/ccts" },
-      { label: "Voluntary Market Explainer", href: "/resources/voluntary-market" },
-      { label: "Glossary", href: "/resources/glossary" },
-    ],
-  },
-  {
-    label: "About",
-    children: [
-      { label: "Why We Exist", href: "/about" },
-      { label: "Team", href: "/about/team" },
-      { label: "Press", href: "/about/press" },
-    ],
-  },
+  { label: "About", href: "/about" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export const footerColumns: { title: string; links: NavLink[] }[] = [
   {
-    title: "Product",
+    title: "Explore",
     links: [
       { label: "Marketplace", href: "/marketplace" },
-      { label: "Carbon Calculator", href: "/calculator" },
-      { label: "Market Dashboard", href: "/dashboard" },
+      { label: "Membership", href: "/membership" },
     ],
   },
   {
-    title: "Carbon Intelligence",
-    links: mainNav.find((i) => i.label === "Carbon Intelligence")!.children!,
-  },
-  {
-    title: "Solutions",
-    links: mainNav.find((i) => i.label === "Solutions")!.children!,
-  },
-  {
-    title: "Resources",
-    links: mainNav.find((i) => i.label === "Resources")!.children!,
-  },
-  {
-    title: "Company",
+    title: "PRAN",
     links: [
-      { label: "Why We Exist", href: "/about" },
-      { label: "Team", href: "/about/team" },
-      { label: "Why Carbon Markets Matter", href: "/why-carbon-markets" },
-      { label: "Contact / Request Demo", href: "/contact" },
+      { label: "About", href: "/about" },
+      { label: "Contact", href: "/contact" },
     ],
   },
 ];

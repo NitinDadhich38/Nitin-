@@ -1,0 +1,157 @@
+import { Metadata } from "next";
+import { Mail, MessageSquare, ShieldCheck, Clock, Phone } from "lucide-react";
+import { ContactForm } from "@/components/forms/contact-form";
+import { DrawnHero, Em } from "@/components/craft/drawn-hero";
+import { ModeBand } from "@/components/craft/mode-band";
+import { BeliefBand } from "@/components/marketing/belief-band";
+import { Reveal } from "@/components/marketing/reveal";
+import { LinkedInIcon, WhatsAppIcon } from "@/components/shared/icons";
+import { pranSocial, whatsappLink, responseTimeWindow } from "@/lib/config";
+import { pageImages } from "@/lib/images";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/contact" },
+  title: "Contact",
+  description:
+    "Talk to the PRAN team about buying credits, listing a project, or reporting. Tell us which side of the market you're on.",
+};
+
+const assurances = [
+  { icon: MessageSquare, text: "Your message is read by our team." },
+  { icon: Clock, text: `We usually reply within ${responseTimeWindow}.` },
+  { icon: ShieldCheck, text: "How we use your details is set out in our Privacy Policy." },
+];
+
+export default function ContactPage() {
+  const copy = {
+    title: "Tell us which side of the market you\u2019re on.",
+    subtitle:
+      "Buying, listing, or reporting \u2014 the answer changes who reads this and how fast we can be useful.",
+  };
+
+  return (
+    <>
+      <DrawnHero
+        eyebrow="Contact"
+        lines={[
+          "Tell us which side",
+          <>
+            of the market <Em>you&rsquo;re on</Em>.
+          </>,
+        ]}
+        sub={copy.subtitle}
+        image={pageImages.contactHero}
+        actions={
+          <>
+            <a
+              href={`mailto:${pranSocial.email}`}
+              className="inline-flex items-center gap-2.5 rounded-btn border border-white/25 px-4 py-2.5 text-sm font-medium text-white/85 transition-colors hover:border-pran-lime hover:text-pran-lime"
+            >
+              <Mail className="h-4 w-4" />
+              {pranSocial.email}
+            </a>
+            <a
+              href={whatsappLink()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2.5 rounded-btn border border-white/25 px-4 py-2.5 text-sm font-medium text-white/85 transition-colors hover:border-pran-lime hover:text-pran-lime"
+            >
+              <WhatsAppIcon className="h-4 w-4" />
+              WhatsApp
+            </a>
+            <a
+              href={pranSocial.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="PRAN on LinkedIn"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 text-white/70 transition-colors hover:border-pran-lime hover:text-pran-lime"
+            >
+              <LinkedInIcon className="h-[17px] w-[17px]" />
+            </a>
+          </>
+        }
+      />
+
+      <BeliefBand label="Contact" statement="Begin with a conversation." line="Tell us which side of the market you are on. A real person reads every message." />
+      <ModeBand mode="warm" size="lg">
+        <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+          <div>
+            <Reveal>
+              <h2 className="max-w-[16ch] font-display text-h2 font-semibold tracking-[-0.02em] text-pran-ink">
+                {copy.title}
+              </h2>
+              <ul className="mt-8 space-y-5">
+                {assurances.map((p) => (
+                  <li key={p.text} className="flex items-start gap-3.5">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pran-emerald/10">
+                      <p.icon className="h-4 w-4 text-pran-emerald" />
+                    </span>
+                    <span className="text-[15px] leading-relaxed text-pran-ink">
+                      {p.text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+
+            <Reveal delay={0.1}>
+              <div className="mt-10 rounded-card bg-pran-surface p-6 shadow-card">
+                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-pran-muted">
+                  Reach us directly
+                </p>
+                <div className="mt-4 space-y-3">
+                  <a
+                    href={`mailto:${pranSocial.email}`}
+                    className="group flex items-center gap-3 text-[15px] text-pran-ink hover:text-pran-emerald"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pran-emerald/10">
+                      <Mail className="h-4 w-4 text-pran-emerald" />
+                    </span>
+                    {pranSocial.email}
+                  </a>
+                  <a
+                    href="tel:+917296815012"
+                    className="group flex items-center gap-3 text-[15px] text-pran-ink hover:text-pran-emerald"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pran-emerald/10">
+                      <Phone className="h-4 w-4 text-pran-emerald" />
+                    </span>
+                    +91 72968 15012
+                  </a>
+                  <a
+                    href={whatsappLink()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex items-center gap-3 text-[15px] text-pran-ink hover:text-pran-emerald"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pran-emerald/10">
+                      <WhatsAppIcon className="h-4 w-4 text-pran-emerald" />
+                    </span>
+                    Message us on WhatsApp
+                  </a>
+                  <a
+                    href={pranSocial.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex items-center gap-3 text-[15px] text-pran-ink hover:text-pran-emerald"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pran-emerald/10">
+                      <LinkedInIcon className="h-4 w-4 text-pran-emerald" />
+                    </span>
+                    PRAN on LinkedIn
+                  </a>
+                </div>
+              </div>
+            </Reveal>
+          </div>
+
+          <Reveal delay={0.05}>
+            <div className="rounded-panel bg-pran-surface p-7 shadow-float sm:p-9">
+              <ContactForm />
+            </div>
+          </Reveal>
+        </div>
+      </ModeBand>
+    </>
+  );
+}
