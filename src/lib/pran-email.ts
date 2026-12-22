@@ -1,6 +1,6 @@
 const home = "https://www.pranglobal.com";
-export const teamAddress = "contact@pranglobal.com";
-export const sender = "PRAN Global <contact@pranglobal.com>";
+export const teamAddress = process.env.PRAN_TEAM_EMAIL || "contact@pranglobal.com";
+export const sender = process.env.PRAN_FROM_EMAIL || "PRAN Global <contact@pranglobal.com>";
 
 function escapeHtml(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")

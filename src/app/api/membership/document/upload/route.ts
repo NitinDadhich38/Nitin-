@@ -60,14 +60,7 @@ export async function POST(request: Request) {
     }
     return json({ error: saved.reason }, 400);
   }
-  const oldPathIsScoped = Boolean(doc.storage_path?.startsWith(`member/${caller.member.id}/${documentId}/`) && !doc.storage_path.includes(".."));
-  if (oldPathIsScoped && doc.storage_path && doc.storage_path !== relativePath) {
-    if (demoMode()) {
-      await fs.rm(path.join(process.cwd(), ".local-membership", "uploads", ...doc.storage_path.split("/").slice(1)), { force: true });
-    } else {
-      await createAdminClient().storage.from("membership").remove([doc.storage_path]);
-    }
-  }
+  // Prior uploads are preserved in private storage by the document_version migration.
   await mailTeam({
     subject: `PRAN document received · ${caller.member.full_name}`,
     text: `A member uploaded a requested file.\nMember: ${caller.member.full_name} (${caller.member.member_no})\nDocument: ${doc.label}\nReporting period: ${doc.period}\nReview it in the admin workspace. The file is in private storage; this email does not contain a copy.`,

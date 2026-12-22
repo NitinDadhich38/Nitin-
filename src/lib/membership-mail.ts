@@ -1,4 +1,5 @@
-import { pranEmail, sender, teamAddress } from "./pran-email";
+import { enqueue } from "./mail-outbox";
+import { teamAddress } from "./pran-email";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 /** Strip markup-ish characters from free text before it goes into an email. */
@@ -24,15 +25,9 @@ function outboundDisabled(): boolean {
 }
 
 export async function sendMemberEmail(to: string, subject: string, text: string, internal = false, replyTo = teamAddress): Promise<boolean> {
-  if (outboundDisabled() || !process.env.RESEND_API_KEY) return false;
+  if (outboundDisabled()) return false;
   try {
-    const { Resend } = await import("resend");
-    const resend = new Resend(process.env.RESEND_API_KEY);
-    const result = await resend.emails.send({
-      from: sender, to, replyTo, ...pranEmail(subject, text, internal),
-    });
-    if (result.error) console.error("[PRAN mail] provider rejected message", result.error.name);
-    return Boolean(result.data?.id);
+    return await enqueue(to,subject,{text,internal,replyTo});
   } catch {
     console.error("[PRAN mail] provider unavailable");
     return false;
@@ -48,6 +43,6 @@ export async function mailTeam(opts: {
   confirmText?: string;
 }): Promise<boolean> {
   const accepted = await sendMemberEmail(teamAddress, opts.subject, opts.text, true, opts.replyTo);
-  if (!accepted || !opts.confirmTo || !opts.confirmText) return accepted;
-  return sendMemberEmail(opts.confirmTo, opts.confirmSubject || "PRAN Membership", opts.confirmText);
+  if (!opts.confirmTo || !opts.confirmText) return accepted;
+  return await sendMemberEmail(opts.confirmTo, opts.confirmSubject || "PRAN Membership", opts.confirmText) && accepted;
 }

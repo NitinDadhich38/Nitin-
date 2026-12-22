@@ -10,11 +10,6 @@
  *   - staff reads and staff writes use the service role, server-side only. Every
  *     query in this file that uses it takes an explicit member id.
  *
- * NOTHING HERE HAS BEEN RUN AGAINST A REAL PROJECT. It is written against
- * supabase/migrations/20261211000000_membership_system.sql and must be tested on
- * 20 December before anyone signs in. Where a function is not written yet it
- * throws NotImplemented, which the pages turn into an honest notice rather than
- * a blank screen.
  */
 
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -118,9 +113,13 @@ export async function staffList(): Promise<Staff[]> {
 }
 
 export async function listMembers(): Promise<Member[]> {
-  const { data, error } = await admin().from("member").select("*").order("member_no");
-  if (error) fail(error.message);
-  return (data as Member[]) ?? [];
+  const rows:Member[]=[];
+  for(;;){
+    const {data,error}=await admin().from("member").select("*").order("member_no").range(rows.length,rows.length+199);
+    if(error)fail(error.message);
+    rows.push(...data as Member[]);
+    if(data.length<200)return rows;
+  }
 }
 
 /* ─────────────────────────── the gate ─────────────────────────── */
@@ -379,10 +378,6 @@ export async function saveLedgerCalculation(input: {
   const { data: savedFactors, error: factorError } = await client.from("factor").upsert(factors, { onConflict: "factor_set_id,key" }).select("id,key");
   if (factorError) fail(factorError.message);
   const factorIds = new Map((savedFactors ?? []).map((row: { id: string; key: string }) => [row.key, row.id]));
-  const { data: oldLines, error: oldError } = await client.from("ledger_line").select("*").eq("ledger_id", input.ledgerId);
-  if (oldError) fail(oldError.message);
-  const { error: deleteError } = await client.from("ledger_line").delete().eq("ledger_id", input.ledgerId);
-  if (deleteError) fail(deleteError.message);
   const newLines = checked.map((row) => ({
     ledger_id: input.ledgerId, category: row.category.trim(), label: row.label.trim(),
     activity_value: row.activity, activity_unit: row.unit, factor_id: factorIds.get(row.factor.key),
@@ -391,11 +386,6 @@ export async function saveLedgerCalculation(input: {
     uncertainty_pct: METHOD_UNCERTAINTY_PCT[row.dataClass], is_excluded: Boolean(row.excluded),
     reperformed: Boolean(row.reperformed),
   }));
-  const { error: insertError } = await client.from("ledger_line").insert(newLines);
-  if (insertError) {
-    if (oldLines?.length) await client.from("ledger_line").insert(oldLines);
-    fail(insertError.message);
-  }
   const lineModels = checked.map((row, index) => ({
     id: `calc-${index}`, ledger_id: input.ledgerId, category: row.category.trim(), label: row.label.trim(),
     activity_value: row.activity, activity_unit: row.unit, factor_key: row.factor.key,
@@ -409,13 +399,13 @@ export async function saveLedgerCalculation(input: {
     method_version: "PRAN Personal Footprint Method v1.1 (internal implementation)",
     factor_set: "PRAN Method v1 factor transcription (draft, not independently reviewed)",
   } as Ledger);
-  const { error: updateError } = await client.from("ledger").update({
-    checked_by: null, status: "draft", prepared_by: input.staffId,
+  const { error: updateError } = await client.rpc("save_worksheet", {
+    p_staff:input.staffId, p_ledger:input.ledgerId, p_lines:newLines, p_values:{
     factor_set_id: factorSetId, method_version: calculated.method_version,
     factor_set: calculated.factor_set, total_tco2e: calculated.total_tco2e,
     margin_tco2e: calculated.margin_tco2e, credit_need_tco2e: calculated.credit_need_tco2e,
     period_start: input.periodStart, period_end: input.periodEnd,
-  }).eq("id", input.ledgerId);
+  }});
   if (updateError) fail(updateError.message);
   return calculated;
 }
@@ -475,9 +465,13 @@ export async function allLedgers(): Promise<Ledger[]> {
 }
 
 export async function requests(): Promise<MemberRequest[]> {
-  const { data, error } = await admin().from("member_request").select("*").order("created_at", { ascending: false });
-  if (error) fail(error.message);
-  return sortRequestsReferralFirst((data as MemberRequest[]) ?? []);
+  const rows:MemberRequest[]=[];
+  for(;;){
+    const {data,error}=await admin().from("member_request").select("*").order("created_at",{ascending:false}).order("id").range(rows.length,rows.length+199);
+    if(error)fail(error.message);
+    rows.push(...data as MemberRequest[]);
+    if(data.length<200)return sortRequestsReferralFirst(rows);
+  }
 }
 
 export async function requestById(id: string): Promise<MemberRequest | null> {
@@ -540,9 +534,9 @@ export async function allDocuments(): Promise<DocumentRow[]> {
 }
 
 export async function certificates(): Promise<Certificate[]> {
-  const { data, error } = await admin().from("certificate").select("*");
+  const { data, error } = await admin().from("certificate").select("*,allocation(tco2e,serial_start,serial_end,retirement(registry_retirement_id))");
   if (error) fail(error.message);
-  return (data as Certificate[]) ?? [];
+  return data.map(({allocation,...c})=>({...c,tco2e:allocation?.tco2e,serial_start:allocation?.serial_start,serial_end:allocation?.serial_end,registry_id:allocation?.retirement?.registry_retirement_id})) as Certificate[];
 }
 
 export async function poolNote(fy: string): Promise<PoolNote | null> {
@@ -687,6 +681,7 @@ export async function askForRenewal(memberId: string): Promise<GateResult> {
 }
 
 export async function recordPayment(input: {
+  staffId: string;
   memberId: string;
   amount: number;
   receivedOn: string;
@@ -699,10 +694,9 @@ export async function recordPayment(input: {
   if (!input.reference.trim()) {
     return { ok: false, code: "nothing_submitted", reason: "The bank reference is the record. It cannot be empty." };
   }
-  if (input.reserve + input.fee !== input.amount) {
+  if (Math.round(input.reserve*100) + Math.round(input.fee*100) !== Math.round(input.amount*100)) {
     return { ok: false, code: "nothing_submitted", reason: "The reserve and the fee have to add up to the amount received." };
   }
-  const staff = (await staffList())[0];
   const { error } = await admin().from("payment").insert({
     member_id: input.memberId,
     kind: "joining",
@@ -712,7 +706,7 @@ export async function recordPayment(input: {
     method: input.method,
     reserve_portion: input.reserve,
     fee_portion: input.fee,
-    recorded_by: staff?.id,
+    recorded_by: input.staffId,
   });
   if (error) return { ok: false, code: "nothing_submitted", reason: error.message };
   return { ok: true, code: "ok" };

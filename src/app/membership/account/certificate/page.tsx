@@ -31,8 +31,9 @@ export default async function CertificatePage() {
   }
 
   const certs = await store.certificates();
-  const issued = certs.find((c) => c.member_id === ctx.member.id && c.status === "issued");
+  const issued = certs.find((c) => c.member_id === ctx.member.id && ["issued","reissued"].includes(c.status));
 
+  if(issued)return <MemberPage ctx={ctx} active="/membership/account/certificate" title="Retirement certificate"><Panel><SectionLabel>PRAN · {issued.fy}</SectionLabel><h2 className="my-4 font-display text-2xl">{ctx.member.full_name}</h2><p>Member {memberNo(ctx.member.member_no)} · {issued.tco2e} tCO₂e retired</p><p>Registry record {issued.registry_id}</p><p>Serial range {issued.serial_start} – {issued.serial_end}</p><p>Issued {issued.issued_at?.slice(0,10)} · Version {issued.version}</p><p className="break-all">ID {issued.id}</p><p className="break-all text-xs">{issued.content_hash}</p><a className="mt-4 inline-block underline" href={"/api/membership/certificate?id="+issued.id}>Download certificate PDF</a></Panel></MemberPage>;
   return (
     <MemberPage
       ctx={ctx}
@@ -92,7 +93,6 @@ export default async function CertificatePage() {
               invoice line, the registry record, the allocation table and the method version, in one file you can
               forward.
             </p>
-            {issued && <p className="mt-3 text-[12.5px] text-emerald-800">Issued {issued.issued_at}.</p>}
           </Panel>
         </div>
       </div>

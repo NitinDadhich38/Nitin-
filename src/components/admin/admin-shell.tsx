@@ -10,6 +10,7 @@ const GROUPS: Array<{ verb: string; items: Array<{ href: string; label: string }
   {
     verb: "Record",
     items: [
+      { href: "/admin/operations", label: "Operations" },
       { href: "/admin/board", label: "Board" },
       { href: "/admin/requests", label: "Requests" },
       { href: "/admin/members", label: "Members" },

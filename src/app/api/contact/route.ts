@@ -1,3 +1,5 @@
+import { createAdminClient } from "@/lib/supabase/admin";
+import {demoMode} from "@/lib/membership/session";
 import { sendMemberEmail } from "@/lib/membership-mail";
 import { contactReceipt, teamAddress } from "@/lib/pran-email";
 import { NextResponse } from "next/server";
@@ -66,12 +68,14 @@ export async function POST(request: Request) {
     const cleanInterest = sanitize(data.interest);
     const cleanMessage = sanitize(data.message);
 
+    if(demoMode())return NextResponse.json({ok:false,error:"Disabled in local preview."},{status:503});
+    const {error}=await createAdminClient().from("contact_enquiries").insert({name:cleanName,email:cleanEmail,company:cleanCompany,phone:cleanPhone,interest:cleanInterest,message:cleanMessage});
+    if(error)return NextResponse.json({ok:false,error:"Could not save enquiry. Please email contact@pranglobal.com."},{status:503});
     const delivered = await sendMemberEmail(teamAddress, "New website enquiry",
       [cleanName, cleanEmail, cleanCompany, cleanPhone, cleanInterest, "", cleanMessage].join("\n"), true, cleanEmail);
-    if (!delivered) return NextResponse.json({ ok: false, error: "We could not deliver your enquiry. Please email contact@pranglobal.com." }, { status: 503 });
     const receipt = contactReceipt(cleanName);
     const confirmationSent = await sendMemberEmail(cleanEmail, receipt.subject, receipt.text);
-    return NextResponse.json({ ok: true, confirmationSent, message: "Your enquiry is with the PRAN team." });
+    return NextResponse.json({ ok: true, delivered, confirmationSent, message: "Your enquiry is with the PRAN team." });
   } catch (error: any) {
     console.error("[contact] Server exception:", error);
     return NextResponse.json({ ok: false, error: "An unexpected error occurred. Please try again." }, { status: 500 });

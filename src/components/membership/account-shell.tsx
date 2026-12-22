@@ -17,6 +17,9 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
+  { href: "/membership/account/community", label: "Community", group: "record" },
+  { href: "/membership/account/profile", label: "My profile", group: "you" },
+  { href: "/membership/account/reports", label: "Reports & transfers", group: "record" },
   { href: "/membership/account", label: "Your year", group: "year" },
   { href: "/membership/account/intake", label: "Intake", requires: "intake", group: "year" },
   { href: "/membership/account/documents", label: "Documents", requires: "documents", group: "year" },

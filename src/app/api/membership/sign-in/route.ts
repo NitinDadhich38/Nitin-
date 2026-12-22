@@ -40,7 +40,7 @@ export async function POST(request: Request) {
 
     if (eligible) {
       const origin = siteOrigin;
-      const next = wantsStaff ? "/admin/board" : "/membership/account/intake";
+      const next = wantsStaff ? "/admin/board" : "/membership/account";
       const supabase = await createSupabaseServerClient();
       const { error } = await supabase.auth.signInWithOtp({
         email,

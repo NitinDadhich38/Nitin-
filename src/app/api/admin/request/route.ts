@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     requestRow.email,
     accepted ? "Your membership request is approved" : "Update on your PRAN membership request",
     accepted
-      ? `Hello ${requestRow.name},\n\nYour membership request is approved. We will confirm your plan and bank transfer instructions privately via WhatsApp or your chosen channel. Verify the beneficiary with your PRAN contact before transferring funds. Once we verify receipt, we will email access to your pre-interview questionnaire.\n\nReference: REQ-${requestRow.id.slice(-6).toUpperCase()}\n\n${body.note?.trim() ? `Message from PRAN: ${body.note.trim()}\n\n` : ""}PRAN`
+      ? `Hello ${requestRow.name},\n\nYour membership request is approved. Our team will contact you personally by WhatsApp or email to discuss the next steps.\n\nReference: REQ-${requestRow.id.slice(-6).toUpperCase()}\n\n${body.note?.trim() ? `Message from PRAN: ${body.note.trim()}\n\n` : ""}PRAN`
       : `Hello ${requestRow.name},\n\nThank you for your interest in PRAN. We are unable to progress this membership request at this time.\n\nReference: REQ-${requestRow.id.slice(-6).toUpperCase()}\n\n${body.note?.trim() ? `Message from PRAN: ${body.note.trim()}\n\n` : ""}PRAN`,
   ) : false;
   return json({

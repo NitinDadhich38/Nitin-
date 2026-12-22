@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     requestId: z.string().min(1).max(80), fullName: z.string().trim().min(2).max(120),
     email: z.email(), phone: z.string().max(30), city: z.string().max(120).nullable(),
     plan: z.enum(["one","two"]), confirmed: z.literal(true),
-    method: z.enum(["neft","rtgs","upi","cheque"]), reference: z.string().trim().min(1).max(120),
+    method: z.enum(["neft","rtgs"]), reference: z.string().trim().min(1).max(120),
     amount: money, reserve: money, fee: money, receivedOn: z.iso.date(),
   }).safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "Verify the applicant, payment date, reference and all three amounts." }, 400);

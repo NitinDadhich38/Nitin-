@@ -36,7 +36,7 @@ export function AddMemberForm({
   const [amount, setAmount] = useState("");
   const [reserve, setReserve] = useState("");
   const [fee, setFee] = useState("");
-  const [method, setMethod] = useState<"neft" | "rtgs" | "upi" | "cheque">("neft");
+  const [method, setMethod] = useState<"neft" | "rtgs">("neft");
   const [reference, setReference] = useState("");
   const [receivedOn, setReceivedOn] = useState(() => new Date().toISOString().slice(0, 10));
   const [confirmed, setConfirmed] = useState(false);
@@ -240,13 +240,11 @@ export function AddMemberForm({
                   Method
                   <select
                     value={method}
-                    onChange={(e) => setMethod(e.target.value as "neft" | "rtgs" | "upi" | "cheque")}
+                    onChange={(e) => setMethod(e.target.value as "neft" | "rtgs")}
                     className={inputClass}
                   >
                     <option value="neft">NEFT</option>
                     <option value="rtgs">RTGS</option>
-                    <option value="upi">UPI</option>
-                    <option value="cheque">Cheque</option>
                   </select>
                 </label>
                 <label className="text-[12.5px] text-pran-forest/75">

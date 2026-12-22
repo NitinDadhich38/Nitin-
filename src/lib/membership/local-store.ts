@@ -701,6 +701,7 @@ export async function askForRenewal(memberId: string): Promise<GateResult> {
 /* ─────────────────────────── admin writes ─────────────────────────── */
 
 export async function recordPayment(input: {
+  staffId: string;
   memberId: string;
   amount: number;
   receivedOn: string;
@@ -716,7 +717,7 @@ export async function recordPayment(input: {
   if (input.amount <= 0) {
     return { ok: false, code: "nothing_submitted", reason: "An amount is required." };
   }
-  if (input.reserve + input.fee !== input.amount) {
+  if (Math.round(input.reserve*100) + Math.round(input.fee*100) !== Math.round(input.amount*100)) {
     return {
       ok: false,
       code: "nothing_submitted",

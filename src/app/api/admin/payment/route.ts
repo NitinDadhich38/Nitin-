@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     fee?: number | string;
   }>(request);
 
-  if (!body?.memberId) return json({ error: "A member is required." }, 400);
+  if (!body?.memberId || !["neft","rtgs"].includes(body.method ?? "") || typeof body.reference!=="string" || !body.reference.trim() || body.reference.length>120 || !body.receivedOn || !/^\d{4}-\d{2}-\d{2}$/.test(body.receivedOn) || body.receivedOn > new Date(Date.now()+19800000).toISOString().slice(0,10) || ![body.amount,body.reserve,body.fee].every(v=>/^\d{1,12}(\.\d{1,2})?$/.test(String(v))) || Number(body.amount)<=0) return json({ error: "Enter a bank transfer, date, reference and valid amounts." }, 400);
 
   const result = await store.recordPayment({
     memberId: body.memberId,
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     method: (body.method as Payment["method"]) || "neft",
     reserve: Number(body.reserve ?? 0),
     fee: Number(body.fee ?? 0),
-    staffName: caller.staff.name,
+    staffName: caller.staff.name, staffId: caller.staff.id,
   });
   if (!result.ok) return refusal(result);
   return json({ ok: true, message: "Recorded. Rows are immutable; a correction is a reversing row." });

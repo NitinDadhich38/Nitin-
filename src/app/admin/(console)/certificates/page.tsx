@@ -1,41 +1,20 @@
-import type { Metadata } from "next";
-
-import { AdminPage } from "@/components/admin/admin-page";
-import { EmptyState, Panel, RuleList, SectionLabel } from "@/components/membership/ui";
-import { getStaffContext } from "@/lib/membership/access";
-
-export const metadata: Metadata = { title: "Certificates", robots: { index: false, follow: false } };
-export const dynamic = "force-dynamic";
-
-export default async function CertificatesPage() {
-  const ctx = await getStaffContext();
-  return (
-    <AdminPage
-      ctx={ctx}
-      active="/admin/certificates"
-      title="Certificates."
-      line="Generated from the match, never from a template by hand. The generator can only print fields that exist in records."
-      rail={
-        <RuleList
-          items={[
-            ["May print", "Name (only if public), number, tonnes, serial range, retirement date, registry ID, method version, verifier status."],
-            ["May never print", "A date that has not happened, a claim not in the method, a verifier who has not signed."],
-            ["Reissue creates a version", "The earlier certificate stays visible so a member can see what changed."],
-          ]}
-        />
-      }
-    >
-      <EmptyState
-        title="No certificates exist"
-        body="None can before the March retirement is verified and the three records agree. A certificate issued early would be the single most damaging document this product could produce."
-      />
-      <Panel className="mt-5">
-        <SectionLabel>What has to pass first</SectionLabel>
-        <p className="mt-2 text-[13px] leading-relaxed text-pran-forest/75">
-          The three-record match: invoice volume equals registry volume, the allocations sum to it, and each serial range
-          length equals its tonnes. A mismatch stops the issue and names the two records that disagree.
-        </p>
-      </Panel>
-    </AdminPage>
-  );
+import {AdminPage} from "@/components/admin/admin-page";
+import {Operation} from "@/components/admin/operation";
+import {getStaffContext} from "@/lib/membership/access";
+import {createAdminClient} from "@/lib/supabase/admin";
+import {demoMode} from "@/lib/membership/session";
+export default async function Certificates(){
+ const ctx=await getStaffContext();
+ if(demoMode())return <p>Certificate issue requires verified records in Supabase.</p>;
+ const db=createAdminClient();
+ const [pending,records]=await Promise.all([db.from("certificate_candidates").select("*"),db.from("certificate").select("id,fy,status,issued_at,member(full_name,member_no)").order("issued_at",{ascending:false})]);
+ return <AdminPage ctx={ctx} title="Certificates" active="/admin/certificates">
+ <section className="space-y-4 rounded-xl border bg-white p-6"><h2 className="font-display text-xl">Ready for issue</h2>
+ <p>Confirm the invoice, registry evidence and serial range before issuing. The recorded three-way match must pass.</p>
+ {pending.error?<p>Unable to check allocations.</p>:!pending.data.length?<p>No verified allocations awaiting issue.</p>:pending.data.map(x=><article key={x.id} className="border-t pt-3">
+ <p>{x.fy} · Member {x.member_id} · {x.tco2e} tCO₂e</p><p>{x.registry} · {x.registry_retirement_id} · {x.serial_start} – {x.serial_end}</p>
+ <Operation action="issue" id={x.id}/></article>)}</section>
+ <section className="mt-5 space-y-3 rounded-xl border bg-white p-6"><h2 className="font-display text-xl">Certificate register</h2>
+ {records.error?<p>Unable to load register.</p>:!records.data.length?<p>No certificates recorded.</p>:records.data.map((x:any)=><p key={x.id}>{x.fy} · {x.member?.full_name} · {x.status} · {x.id}</p>)}</section>
+ </AdminPage>
 }

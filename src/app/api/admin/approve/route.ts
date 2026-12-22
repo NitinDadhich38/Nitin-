@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     ? "Your pre-interview information was accepted. The document checklist is now open in your account."
     : body.toStage === "footprint"
       ? "Your documents were reviewed. The next step is a PRAN interview to confirm the household and activity details before staff prepare the emissions ledger. The team will contact you to arrange the time."
-      : "The previous step is approved. The next stage is now open in your PRAN account.";
+      : "Your annual footprint report has been published. Open Reports & transfers in your private account to review it.";
   const emailSent = await sendMemberEmail(member.email, "A new PRAN membership step is ready", `Hello ${memberName},\n\n${intro}\n\nSign in at ${siteOrigin}/membership/sign-in\n\nPRAN`);
   return json({ ok: true, message: `Approved. The next page is open for the member. ${emailSent ? "Email sent." : "No email was sent; check mail configuration or local preview mode."}` });
 }

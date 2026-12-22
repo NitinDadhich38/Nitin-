@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
-  experimental: { cpus: 3 },
+  experimental: { useTypeScriptCli: false, cpus: 2, workerThreads: true, webpackBuildWorker: false },
   // Build a self-contained runtime bundle for HostEasy's Node application entry.
   output: "standalone",
   // HostEasy packaging uses an isolated output directory so it does not disturb
@@ -9,7 +9,7 @@ const nextConfig = {
   distDir: process.env.PRAN_BUILD_DIST_DIR || ".next",
   async headers() {
     return [
-      ...["/admin/:path*", "/membership/account/:path*", "/membership/request/status", "/api/:path*", "/dashboard/:path*", "/style-guide/:path*"].map(source => ({
+      ...["/people/:path*", "/admin/:path*", "/membership/account/:path*", "/membership/request/status", "/api/:path*", "/dashboard/:path*", "/style-guide/:path*"].map(source => ({
         source, headers: [
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
           { key: "Cache-Control", value: "private, no-store" },

@@ -87,6 +87,9 @@ export function RequestsBoard({ items }: { items: RequestWithMeta[] }) {
     }
   }
 
+  const [query,search]=useState(""),[filter,choose]=useState("all"),[page,setPage]=useState(0);
+  const matches=items.filter(({req,convertedMemberNo})=>(filter==="all"||(filter==="awaiting"?req.decision==="accepted"&&!convertedMemberNo:filter==="opened"?!!convertedMemberNo:req.decision===filter))&&[req.name,req.email,req.phone,req.city,"REQ-"+req.id.slice(-6)].join(" ").toLowerCase().includes(query.toLowerCase().trim()));
+  const current=Math.min(page,Math.max(0,Math.ceil(matches.length/20)-1));
   if (items.length === 0) {
     return (
       <Panel>
@@ -97,7 +100,16 @@ export function RequestsBoard({ items }: { items: RequestWithMeta[] }) {
 
   return (
     <div className="space-y-4">
-      {items.map(({ req, convertedMemberNo, messages }) => {
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <input className="min-w-0 flex-1 rounded-lg border p-3" placeholder="Search applicants" aria-label="Search requests" value={query} onChange={e=>{search(e.target.value);setPage(0)}}/>
+        <select className="rounded-lg border p-3" aria-label="Request stage" value={filter} onChange={e=>{choose(e.target.value);setPage(0)}}>
+          <option value="all">All applications</option><option value="pending">Pending review</option><option value="awaiting">Awaiting bank confirmation</option><option value="opened">Account opened</option><option value="declined">Declined</option>
+        </select>
+        <span>{matches.length} results</span>
+        {current>0&&<button onClick={()=>setPage(current-1)}>Previous</button>}
+        {(current+1)*20<matches.length&&<button onClick={()=>setPage(current+1)}>Next</button>}
+      </div>
+      {matches.slice(current*20,current*20+20).map(({ req, convertedMemberNo, messages }) => {
         const hasReferral = Boolean(req.invited_by && req.invited_by.trim());
         const refCode = `REQ-${req.id.slice(-6).toUpperCase()}`;
         const statusPath = `/membership/request/status?token=${encodeURIComponent(req.status_token)}`;

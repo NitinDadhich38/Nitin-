@@ -33,8 +33,13 @@ async function main() {
     await check("/membership/sign-in");
     await check("/membership/account/intake", 307);
     await check("/admin/requests", 307);
+    for(const path of ["/membership/account/profile","/membership/account/community","/membership/account/reports","/admin/operations"])await check(path,307);
+    await check("/api/membership/report",401);
+    await check("/api/membership/certificate",401);
+    await check("/api/admin/operations",401);
     const post = { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" };
     await check("/api/admin/member", 401, post);
+    for(const path of ["/api/admin/operations","/api/admin/payment","/api/membership/community"])await check(path,401,post);
     await check("/api/membership/intake", 401, post);
     await check("/api/membership-request", 400, post);
     await check("/api/membership-intake", 410, post);
