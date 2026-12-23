@@ -32,11 +32,11 @@ const siteUrl = siteOrigin;
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "PRAN Global | Carbon Credits in India & Personal Footprints",
+    default: "PRAN | Own Your Impact",
     template: "%s | PRAN",
   },
   description:
-    "Explore carbon credit projects in India and beyond. PRAN helps households estimate personal emissions, plan reductions and track carbon credit retirement.",
+    "Explore PRAN carbon membership for Indian households. Measure your footprint, plan reductions and browse registry-backed projects on our carbon credits marketplace.",
   keywords: [
     "carbon credits",
     "carbon market infrastructure",
@@ -57,9 +57,9 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     siteName: "PRAN",
-    title: "PRAN Global | Carbon Credits in India & Personal Footprints",
+    title: "PRAN | Own Your Impact",
     description:
-      "A marketplace for registry-backed carbon projects with clear transaction records.",
+      "Explore PRAN carbon membership for Indian households. Measure your footprint, plan reductions and browse registry-backed projects on our carbon credits marketplace.",
     images: [
       {
         url: "/img/marketplace-hero.webp",
@@ -71,9 +71,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "PRAN Global | Carbon Credits in India & Personal Footprints",
+    title: "PRAN | Own Your Impact",
     description:
-      "Registry-backed carbon projects and transparent market records.",
+      "Explore PRAN carbon membership for Indian households. Measure your footprint, plan reductions and browse registry-backed projects on our carbon credits marketplace.",
     images: ["/img/marketplace-hero.webp"],
   },
   robots: {
@@ -88,7 +88,7 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: "/pran.png",
+    icon: { url: "/pran.png", type: "image/png", sizes: "512x512" },
     apple: "/pran.png",
   },
 };
@@ -96,11 +96,13 @@ export const metadata: Metadata = {
 const jsonLdOrg = {
   "@context": "https://schema.org",
   "@type": "Organization",
+  "@id": siteUrl + "/#organization",
   name: "PRAN",
+  alternateName: "PRAN Global",
   url: siteUrl,
   logo: `${siteUrl}/pran.png`,
   description:
-    "PRAN provides a marketplace for registry-backed carbon projects and transparent transaction records.",
+    "PRAN offers personal carbon membership for households in India and a marketplace for registry-backed carbon credits.",
   contactPoint: {
     "@type": "ContactPoint",
     email: "contact@pranglobal.com",

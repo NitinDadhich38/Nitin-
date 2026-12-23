@@ -22,8 +22,7 @@ export function SiteFooter() {
               <Logo className="h-9 text-white" />
             </Link>
             <p className="mt-4 max-w-xs text-sm text-white/70">
-              Registry-backed carbon projects, presented with clear transaction
-              information.
+              Personal carbon membership for households in India and a marketplace for registry-backed carbon credits.
             </p>
 
             {/* PRAN's channels */}

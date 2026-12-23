@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/site-url";
 import { BeliefBand } from "@/components/marketing/belief-band";
 import { Hero } from "@/components/marketing/hero";
 import { MembershipTeaser } from "@/components/marketing/membership-teaser";
@@ -16,6 +17,14 @@ export const metadata = { alternates: { canonical: "/" } };
 export default function Home() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: "PRAN",
+        alternateName: "PRAN Global",
+        url: siteOrigin + "/",
+        publisher: { "@id": siteOrigin + "/#organization" },
+      }) }} />
       <Hero />
       <BeliefBand
         scroll

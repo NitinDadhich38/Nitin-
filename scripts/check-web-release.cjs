@@ -26,7 +26,31 @@ async function main() {
       assert(html.includes('rel="canonical" href="' + canonical + (path === "/" ? "" : path) + '"'), path + " canonical");
       assert(html.includes("/pran.png"));
       assert(sitemap.includes(canonical + path));
-      if (path === "/membership") assert(html.includes('href="/membership/request"'));
+      const titles = {
+        "/": "PRAN | Own Your Impact",
+        "/membership": "Personal Carbon Membership in India | PRAN",
+        "/marketplace": "Carbon Credits Marketplace | PRAN",
+      };
+      if (titles[path]) {
+        assert(html.includes("<title>" + titles[path] + "</title>"), path + " title");
+        assert(html.includes('property="og:title" content="' + titles[path] + '"'));
+        assert(html.includes('name="twitter:title" content="' + titles[path] + '"'));
+        assert(html.includes('name="robots" content="index, follow"'));
+        assert.equal(html.match(/<h1\b/g)?.length, 1);
+        const icons = html.match(/<link rel="icon"[^>]+>/g);
+        assert.equal(icons?.length, 1);
+        assert(icons[0].includes('href="/pran.png"'));
+      }
+      if (path === "/") {
+        const schemas = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
+        assert(schemas.some(s => s["@type"] === "WebSite" && s.name === "PRAN" && s.url === canonical + "/"));
+        assert(html.includes("Explore Carbon Membership"));
+      }
+      if (path === "/marketplace") assert(html.includes("Explore PRAN Carbon Membership"));
+      if (path === "/membership") {
+        assert(html.includes('href="/membership/request"'));
+        assert(html.includes('href="/membership/method"'));
+      }
     }
     await check("/favicon.ico");
     await check("/pran.png");

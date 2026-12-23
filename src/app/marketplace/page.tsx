@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Image from "next/image";
 import { getProjects } from "@/lib/marketplace-data";
 import { MarketplaceBrowser } from "@/components/marketplace/marketplace-browser";
 import { IrecBand } from "@/components/marketplace/irec-band";
 import { pageImages } from "@/lib/images";
 
+const title = "Carbon Credits Marketplace";
+const description = "Browse registry-backed carbon credit projects in India and worldwide. Compare renewable energy, forestry and blue carbon projects by registry, country and price.";
+const share = { title: title + " | PRAN", description, images: [pageImages.marketplaceHero] };
 export const metadata: Metadata = {
   alternates: { canonical: "/marketplace" },
-  title: "Marketplace",
-  description:
-    "Browse verified carbon-credit projects across global registries — afforestation, renewable energy, blue carbon, and more. Filter by registry, type, country, and price.",
+  title,
+  description,
+  openGraph: { ...share, type: "website", siteName: "PRAN", url: "/marketplace" },
+  twitter: { ...share, card: "summary_large_image" },
 };
 
 /**
@@ -60,14 +65,17 @@ export default function MarketplacePage() {
 
         <div className="relative z-10 mx-auto max-w-content px-6 pb-20 pt-16 sm:pb-24">
           <h1 className="max-w-[20ch] font-display text-display-l font-semibold text-white">
-            Verified carbon projects, one transparent market.
+            Carbon Credits Marketplace
           </h1>
           <p className="mt-5 max-w-[62ch] text-lg leading-relaxed text-white/70">
             Listings are registry-issued projects. Purchases move
             through PRAN&rsquo;s escrow — you pay PRAN, credits transfer to your
             registry account, and you receive a retirement certificate.
           </p>
-
+          <p className="mt-4 text-white">
+            Measuring your household footprint?{" "}
+            <Link href="/membership" className="font-medium underline underline-offset-4">Explore PRAN Carbon Membership</Link>
+          </p>
         </div>
       </section>
 

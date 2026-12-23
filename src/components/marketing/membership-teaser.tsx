@@ -26,11 +26,10 @@ export function MembershipTeaser() {
             PRAN Membership
           </p>
           <h2 className="mt-5 font-display text-[clamp(2.4rem,5.5vw,4.5rem)] font-medium leading-[1.02] tracking-[-0.03em] text-pran-forest">
-            Own your impact.
+            Your year in carbon.
           </h2>
           <p className="mt-6 max-w-[40ch] text-lg leading-relaxed text-pran-forest/80">
-            A belief before it is anything else: responsibility grows with
-            success.
+            See how your home energy use, driving and flights contribute to your household footprint.
           </p>
           <p className="mt-4 max-w-[40ch] text-base leading-relaxed text-pran-forest/65">
             Belong from the day you join. Earn your record each year.
@@ -39,7 +38,7 @@ export function MembershipTeaser() {
             href="/membership"
             className="group mt-9 inline-flex items-center gap-2 border-b border-pran-forest pb-1 text-[15px] font-medium text-pran-forest"
           >
-            Enter the membership
+            Explore PRAN Carbon Membership
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </Link>
           <p className="mt-6 text-sm text-pran-forest/55">By invitation</p>

@@ -13,8 +13,8 @@ export const footerColumns: { title: string; links: NavLink[] }[] = [
   {
     title: "Explore",
     links: [
-      { label: "Marketplace", href: "/marketplace" },
-      { label: "Membership", href: "/membership" },
+      { label: "Carbon Membership", href: "/membership" },
+      { label: "Carbon Credits Marketplace", href: "/marketplace" },
     ],
   },
   {

@@ -15,17 +15,15 @@ import { cn } from "@/lib/utils";
  */
 const HERO = pageImages.membershipHero;
 
+const title = "Personal Carbon Membership in India";
+const description = "Review your household carbon footprint with PRAN. Estimate emissions from home energy, driving and flights, plan reductions and track carbon credit retirement.";
+const share = { title: title + " | PRAN", description, images: [HERO] };
 export const metadata: Metadata = {
   alternates: { canonical: "/membership" },
-  title: "Personal Carbon Footprint Membership in India",
-  description:
-    "Request a private review of your household carbon footprint. Measure emissions from homes, cars and flights, explore reductions and track credit retirement.",
-  openGraph: {
-    title: "PRAN Membership. Own your impact.",
-    description:
-      "A private review of your homes, travel and household emissions.",
-    images: [HERO],
-  },
+  title,
+  description,
+  openGraph: { ...share, type: "website", siteName: "PRAN", url: "/membership" },
+  twitter: { ...share, card: "summary_large_image" },
 };
 
 const marks = [
@@ -76,7 +74,7 @@ const answers = [
   ["Is this carbon neutral?", "No. PRAN makes no claim of carbon neutrality, net zero or climate-positive outcomes."],
   ["What is a PRAN Member?", "Someone who has chosen to take responsibility for their footprint. The designation records a decision, not a result."],
   ["What is the annual record?", "The acknowledgement of a completed year. It is earned by what a member does, never by joining alone."],
-  ["What does membership include?", "Details are shared with invited members."],
+  ["What does membership include?", "PRAN reviews your household energy and travel records, estimates annual emissions and helps you identify reductions. You can review the estimate and track any credits retired on your behalf."],
   ["What about environmental commodities?", "Access, over time, and only that. PRAN does not give investment advice and promises no returns."],
   ["How do I join?", "If you were invited, or someone in the circle has spoken for you, submit a membership request using the form above. PRAN will contact you about the next step."],
 ];
@@ -94,15 +92,18 @@ export default function MembershipPage() {
           className="absolute inset-0 bg-[linear-gradient(180deg,rgba(6,20,14,.6)_0%,rgba(6,20,14,.25)_40%,rgba(6,20,14,.7)_100%)]"
         />
         <ScrollFade className="relative z-10 mx-auto max-w-3xl px-6 pt-16 text-center text-white">
-          <h1 className="mt-7 font-display text-[clamp(3.2rem,10vw,7.5rem)] font-medium leading-[0.96] tracking-[-0.04em]">
-            Own your impact.
+          <h1 className="mt-7 font-display text-[clamp(2.25rem,8.6vw,6rem)] font-medium leading-[0.96] tracking-[-0.04em]">
+            PRAN Carbon Membership
           </h1>
           <p className="mx-auto mt-7 max-w-[34ch] text-lg leading-relaxed text-white/90">
-            Some lives reach far. So should their responsibility.
+            A private annual review of your household carbon footprint in India, from home energy use to road travel and flights.
           </p>
+          <Link href="/membership/request" className={cn(cta, "mx-2 mt-8 bg-white text-pran-forest hover:bg-pran-cream")}>
+            Request membership
+          </Link>
           <a
             href="#belief"
-            className={cn(cta, "mt-10 border border-white/70 text-white hover:bg-white hover:text-pran-forest")}
+            className={cn(cta, "mx-2 mt-4 border border-white/70 text-white hover:bg-white hover:text-pran-forest")}
           >
             Read the belief
           </a>
@@ -125,9 +126,8 @@ export default function MembershipPage() {
         <div className="px-6 pb-28 pt-6 text-center sm:pb-40">
           <Reveal className="mx-auto max-w-2xl">
             <p className="text-lg leading-relaxed text-pran-forest/80">
-              Most people are offered guilt about their footprint, or silence.
-              PRAN offers something more dignified: to answer for it openly, in
-              proportion to what you have built.
+              Start with twelve months of household records. See which activities contribute most to your footprint and where a change could make the biggest difference.{" "}
+              <Link href="/membership/method" className="underline underline-offset-4">How PRAN estimates your carbon footprint</Link>
             </p>
             <p className="mt-6 font-display text-2xl font-medium tracking-[-0.02em] text-pran-forest">
               That is the whole idea.

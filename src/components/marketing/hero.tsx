@@ -45,12 +45,12 @@ export function Hero() {
         <h1 className="max-w-[15ch] font-display text-[clamp(3rem,8vw,6.6rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-white">
           <span className="hero-line">
             <span className="hero-line-in" style={{ animationDelay: "1.3s" }}>
-              Responsibility,
+              Own Your{" "}
             </span>
           </span>
           <span className="hero-line">
             <span className="hero-line-in" style={{ animationDelay: "1.75s" }}>
-              <span className="text-pran-cream">made plain.</span>
+              <span className="text-pran-cream">Impact</span>
             </span>
           </span>
         </h1>
@@ -59,8 +59,7 @@ export function Hero() {
           className="hero-rise mt-7 max-w-[52ch] text-[clamp(1.05rem,1.5vw,1.35rem)] leading-relaxed text-white/85"
           style={{ animationDelay: "3.5s" }}
         >
-          A verified carbon marketplace with transparent settlement and clear
-          records, connecting project developers and buyers in one place.
+          Measure your household footprint with PRAN Carbon Membership or explore registry-backed projects on our carbon credits marketplace.
         </p>
 
         <div
@@ -68,8 +67,15 @@ export function Hero() {
           style={{ animationDelay: "4s" }}
         >
           <Link
-            href="/marketplace"
+            href="/membership"
             className={cn(buttonVariants({ size: "lg" }), "group")}
+          >
+            Explore Carbon Membership
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+          <Link
+            href="/marketplace"
+            className="group inline-flex min-h-12 items-center gap-2 text-base font-medium text-white hover:underline"
           >
             Explore Marketplace
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
