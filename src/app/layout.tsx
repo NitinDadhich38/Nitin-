@@ -38,6 +38,10 @@ export const metadata: Metadata = {
   description:
     "Explore PRAN carbon membership for Indian households. Measure your footprint, plan reductions and browse registry-backed projects on our carbon credits marketplace.",
   keywords: [
+    "PRAN",
+    "PRAN carbon credits",
+    "carbon credits marketplace",
+    "carbon membership",
     "carbon credits",
     "carbon market infrastructure",
     "verified carbon units",
@@ -88,7 +92,10 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: { url: "/pran.png", type: "image/png", sizes: "512x512" },
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/pran.png", type: "image/png", sizes: "512x512" },
+    ],
     apple: "/pran.png",
   },
 };
