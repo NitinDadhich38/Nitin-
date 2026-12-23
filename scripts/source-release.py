@@ -15,7 +15,7 @@ for file in files:
 sql.append('commit;')
 patch.write_text('\n'.join(sql)+'\n',encoding='utf8')
 archive = root / 'PRAN-Node-Source.zip'
-items = ['package.json','package-lock.json','next.config.mjs','tsconfig.json','postcss.config.mjs','tailwind.config.ts','server.js','PRAN-LAUNCH.md','PRAN-UPDATE.sql','scripts/check-production.cjs','scripts/check-web-release.cjs','scripts/start-production.cjs','scripts/test-community.cjs','scripts/pran-email-check.cjs']
+items = ['scripts/phone-preview.cjs','package.json','package-lock.json','next.config.mjs','tsconfig.json','postcss.config.mjs','tailwind.config.ts','server.js','PRAN-LAUNCH.md','PRAN-UPDATE.sql','scripts/check-production.cjs','scripts/check-web-release.cjs','scripts/start-production.cjs','scripts/test-community.cjs','scripts/pran-email-check.cjs']
 for folder in ['public','src','supabase/templates']:
     items.extend(p.relative_to(root).as_posix() for p in (root / folder).rglob('*') if p.is_file())
 keys = [x.split('=',1)[1].strip().strip('"').encode() for x in (root/'.env.local').read_text(encoding='utf8').splitlines() if re.match(r'^(SUPABASE_SERVICE_ROLE_KEY|RESEND_API_KEY|MEMBERSHIP_SESSION_SECRET)=',x)]

@@ -1,3 +1,4 @@
+import { InstallAdmin } from "@/components/admin/admin-dock";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -41,6 +42,7 @@ export default async function AdminSignInPage({
               </p>
             )}
             <AdminSignInForm />
+            <InstallAdmin />
           </div>
         </div>
       </div>

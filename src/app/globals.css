@@ -313,3 +313,9 @@
   #marketplace .grid.items-center { grid-template-columns: minmax(0, 1fr); }
   #marketplace .grid.items-center > * { min-width: 0; }
 }
+@media(max-width:1023px){
+  .admin-app :is(input,textarea,select){font-size:16px}
+  .admin-app main,.admin-app article{overflow-wrap:anywhere}
+  .admin-app {scroll-padding-bottom:6rem}
+  .admin-app :is(input,textarea,button,select,a){scroll-margin-bottom:7rem}
+}

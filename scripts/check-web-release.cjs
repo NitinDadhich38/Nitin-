@@ -32,13 +32,22 @@ async function main() {
     await check("/pran.png");
     await check("/membership/sign-in");
     await check("/membership/account/intake", 307);
+    const login = await check("/admin/sign-in");
+    assert((await login.text()).includes('href="/pran-admin.webmanifest"'));
+    const manifest = await (await check("/pran-admin.webmanifest")).json();
+    assert.equal(manifest.start_url, "/admin/operations");
+    assert.equal(manifest.display, "standalone");
+    for(const icon of manifest.icons) {
+      const png=Buffer.from(await (await check(icon.src)).arrayBuffer());
+      assert.equal(icon.sizes,png.readUInt32BE(16)+"x"+png.readUInt32BE(20));
+    }
     await check("/admin/requests", 307);
     for(const path of ["/membership/account/profile","/membership/account/community","/membership/account/reports","/admin/operations"])await check(path,307);
     await check("/api/membership/report",401);
     await check("/api/membership/certificate",401);
     await check("/api/admin/operations",401);
     const post = { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" };
-    await check("/api/admin/member", 401, post);
+    for(const action of ["member","request","approve","ledger/review","ledger/publish"])await check("/api/admin/"+action,401,post);
     for(const path of ["/api/admin/operations","/api/admin/payment","/api/membership/community"])await check(path,401,post);
     await check("/api/membership/intake", 401, post);
     await check("/api/membership-request", 400, post);

@@ -10,8 +10,9 @@ function check(name,ok){
 async function main(){
  const {data,error}=await db.storage.getBucket("membership");
  check("Private membership bucket",!error&&data?.public===false);
- const {count}=await db.from("staff").select("id",{head:true,count:"exact"}).eq("active",true).not("user_id","is",null);
- check("Two linked active staff for independent review",count>=2);
+ const {data:owners}=await db.from("staff").select("user_id,email").eq("active",true).eq("role","owner");
+ const owner=owners?.length===1 && owners[0].user_id ? (await db.auth.admin.getUserById(owners[0].user_id)).data.user : null;
+ check("One confirmed active owner",Boolean(owner?.email_confirmed_at && owner.email===owners?.[0].email));
  const r=await fetch(e.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/",{headers:{apikey:e.SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+e.SUPABASE_SERVICE_ROLE_KEY}});
  if(!r.ok)throw Error("Schema unavailable");
  const {paths}=await r.json();

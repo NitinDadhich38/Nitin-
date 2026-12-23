@@ -6,6 +6,7 @@ import { sendMemberEmail } from "@/lib/membership-mail";
 export async function POST(request: Request) {
   const caller = await staffCaller();
   if (caller instanceof Response) return caller;
+  if (caller.staff.role !== "owner") return json({ error: "Owner approval required." }, 403);
   const body = await readJson<{ ledgerId?: string }>(request);
   if (!body?.ledgerId) return json({ error: "Choose a ledger." }, 400);
   const ledger = await store.ledgerById(body.ledgerId);

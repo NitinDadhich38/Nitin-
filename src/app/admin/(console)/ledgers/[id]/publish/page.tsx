@@ -17,15 +17,15 @@ export default async function PublishPage({ params }: { params: Promise<{ id: st
   const ledger = await store.ledgerById((await params).id);
   if (!ledger) notFound();
   const checks = ledgerReviewErrors(ledger);
-  const reviewerRecorded = Boolean(ledger.checked_by && ledger.checked_by !== "Not independently checked" && ledger.checked_by !== ledger.prepared_by);
-  const canPublish = checks.length === 0 && reviewerRecorded && ledger.status !== "published";
+  const reviewerRecorded = Boolean(ledger.checked_by && ledger.checked_by !== "Not independently checked" && ledger.status === "in_review");
+  const canPublish = checks.length === 0 && reviewerRecorded && ctx.staff.role === "owner" && ["draft", "in_review"].includes(ledger.status);
 
   return (
     <AdminPage
       ctx={ctx}
       active="/admin/members"
       title={`Publish, version ${ledger.version}`}
-      line="After a second staff member reviews the draft, send the estimate to the member for readback. It only becomes a published ledger after they confirm and PRAN approves the completed footprint step."
+      line="After the owner signs the draft, send the estimate to the member for readback. It only becomes a published ledger after they confirm and PRAN approves the completed footprint step."
       meta={<Pill tone={ledger.status === "published" ? "good" : "wait"}>{ledger.status}</Pill>}
       rail={
         <RuleList
@@ -55,8 +55,8 @@ export default async function PublishPage({ params }: { params: Promise<{ id: st
         <p className="mt-3 text-[12px] leading-relaxed text-pran-forest/55">The result is an internal estimate. The source method and factor transcriptions have not been independently reviewed; this staff sign-off does not change that status.</p>
         {canPublish ? (
           <ActionForm className="mt-5" endpoint="/api/admin/ledger/publish" payload={{ ledgerId: ledger.id }} label="Send estimate for member review" pendingLabel="Sending…" note="The member receives an email when production mail is configured." />
-        ) : ledger.status !== "published" ? (
-          <p className="mt-4 rounded-lg bg-amber-50 p-3 text-[12px] leading-relaxed text-amber-900">This draft is not ready to publish. Complete the worksheet and second-person review first. {checks.join(" ")}</p>
+        ) : ctx.staff.role === "owner" && ["draft", "in_review"].includes(ledger.status) ? (
+          <p className="mt-4 rounded-lg bg-amber-50 p-3 text-[12px] leading-relaxed text-amber-900">This draft is not ready to publish. Complete the worksheet and owner sign-off first. {checks.join(" ")}</p>
         ) : null}
       </Panel>
     </AdminPage>

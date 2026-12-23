@@ -5,6 +5,7 @@ import { sendMemberEmail } from "@/lib/membership-mail";
 export async function POST(request: Request) {
   const caller = await staffCaller();
   if (caller instanceof Response) return caller;
+  if (caller.staff.role !== "owner") return json({ error: "Owner approval required." }, 403);
 
   const body = await readJson<{ requestId?: string; decision?: "accepted" | "declined"; note?: string }>(request);
   if (!body?.requestId || !["accepted", "declined"].includes(body.decision ?? "") || !body.decision || (body.note != null && (typeof body.note !== "string" || body.note.length > 1500))) return json({ error: "A request and a decision are required." }, 400);

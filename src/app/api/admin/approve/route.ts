@@ -14,6 +14,7 @@ import { sendMemberEmail } from "@/lib/membership-mail";
 export async function POST(request: Request) {
   const caller = await staffCaller();
   if (caller instanceof Response) return caller;
+  if (caller.staff.role !== "owner") return json({ error: "Owner approval required." }, 403);
 
   const body = await readJson<{ memberId?: string; toStage?: Stage; note?: string }>(request);
   if (!body?.memberId || !body.toStage) return json({ error: "A member and a step are required." }, 400);

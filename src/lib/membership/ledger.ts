@@ -81,7 +81,7 @@ export function ledgerReviewErrors(ledger: Ledger, reviewerName?: string): strin
   if (largest.some((line) => !line.reperformed)) errors.push("Re-perform the three largest included lines from their source evidence.");
   if (ledger.assumptions.some((assumption) => assumption.status === "open")) errors.push("Resolve or record every open assumption.");
   if (!ledger.prepared_by || ledger.prepared_by === "Not independently checked") errors.push("Record the preparer.");
-  if (reviewerName && (!reviewerName.trim() || reviewerName.trim().toLowerCase() === ledger.prepared_by.trim().toLowerCase())) errors.push("A different staff reviewer must sign off this draft.");
+  if (reviewerName !== undefined && !reviewerName.trim()) errors.push("Record the owner name.");
   return errors;
 }
 

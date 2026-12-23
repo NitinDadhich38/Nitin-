@@ -1,3 +1,4 @@
+import { AdminDock } from "./admin-dock";
 import Link from "next/link";
 
 import { memberNo } from "@/lib/membership/format";
@@ -73,7 +74,7 @@ export function AdminShell({
               />
             </div>
           </div>
-          <nav aria-label="Admin workspace" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:mt-8 lg:flex lg:flex-col lg:gap-6">
+          <nav aria-label="Admin workspace" className="mt-4 hidden grid-cols-2 gap-2 sm:grid-cols-4 lg:mt-8 lg:flex lg:flex-col lg:gap-6">
             {GROUPS.map((group) => (
               <div key={group.verb} className="min-w-0 rounded-lg border border-white/10 p-2 sm:p-2.5 lg:rounded-none lg:border-0 lg:p-0">
                 <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-white/45">{group.verb}</p>
@@ -108,8 +109,9 @@ export function AdminShell({
             />
           </div>
         </aside>
-        <div className="min-w-0 flex-1">
-          <div className="grid grid-cols-1 gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_290px] lg:py-8">
+        <AdminDock active={active} items={[...GROUPS.flatMap(group => group.items), {href:"/admin/kyc",label:"KYC"}, ...["Email","Profiles","Staff"].map(label=>({href:"/admin/operations?tab="+label,label}))]} />
+        <div className="min-w-0 flex-1 pb-28 lg:pb-0">
+          <div className={`grid grid-cols-1 gap-8 px-4 py-6 sm:px-6 ${rail ? "lg:grid-cols-[minmax(0,1fr)_290px]" : ""} lg:py-8`}>
             <div className="min-w-0">{children}</div>
             {rail && (
               <aside className="lg:sticky lg:top-6 lg:self-start">

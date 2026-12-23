@@ -20,19 +20,19 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const member = await store.memberById(ledger.member_id);
 
   const provenance = ledger.lines.length > 0 && ledger.lines.every((l) => l.source_label && l.factor_key !== "unknown-factor");
-  const largest = [...ledger.lines].sort((a, b) => b.tco2e - a.tco2e).slice(0, 3);
+  const largest = [...ledger.lines.filter(line => !line.is_excluded)].sort((a, b) => b.tco2e - a.tco2e).slice(0, 3);
   const largestReperformed = largest.length > 0 && largest.every((line) => line.reperformed);
   const confirmed = ledger.assumptions.every((a) => a.status !== "open");
   const periodOk = isCompleteTwelveMonthPeriod(ledger.period_start ?? "", ledger.period_end ?? "");
-  const differentReviewer = Boolean(ledger.checked_by && ledger.checked_by !== "Not independently checked" && ledger.checked_by !== ledger.prepared_by);
-  const canRecordReview = ledger.status !== "published" && provenance && largestReperformed && confirmed && periodOk && !differentReviewer && ledger.lines.length > 0;
+  const signed = Boolean(ledger.checked_by && ledger.checked_by !== "Not independently checked" && ledger.status === "in_review");
+  const canRecordReview = ctx.staff.role === "owner" && ["draft", "in_review"].includes(ledger.status) && provenance && largestReperformed && confirmed && periodOk && !signed && ledger.lines.length > 0;
   const releaseErrors = ledgerReviewErrors(ledger);
   const checks = [
     ["Provenance and factor on every line", provenance, `${ledger.lines.length} lines with source notes and selected factors`],
     ["The three largest included lines re-performed", largestReperformed, largest.map((l) => `${l.label} (${l.tco2e.toFixed(1)} t)${l.reperformed ? " · checked" : " · not checked"}`).join(", ") || "No calculation lines"],
     ["Complete twelve-month reporting period", periodOk, `${date(ledger.period_start ?? null)} to ${date(ledger.period_end ?? null)}`],
     ["The member's assumptions confirmed", confirmed, confirmed ? "All confirmed" : "Waiting on the member"],
-    ["Different second staff reviewer", differentReviewer, differentReviewer ? `Checked by ${ledger.checked_by}` : "A reviewer other than the preparer must record the review"],
+    ["Owner sign-off", signed, signed ? `Checked by ${ledger.checked_by}` : "The owner must check the evidence and sign this version"],
   ] as const;
 
   return (
@@ -45,7 +45,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
         <RuleList
           items={[
             ["Blocked, not warned", "If a check fails the publish button is disabled and the reason is named on the screen."],
-            ["Two people", "The preparer cannot sign off their own work. The second staff user must review the largest lines and record the check."],
+            ["Owner review", "Check the largest lines against the source evidence before signing."],
             ["Method status", "This internal check does not replace the external review of the method and factors. The member result remains labelled as an internal estimate."],
           ]}
         />
@@ -70,9 +70,9 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           Prepared by {ledger.prepared_by}. Checked by {ledger.checked_by}. Published {date(ledger.published_at)}.
         </p>
         <p className="mt-2 text-[12px] leading-relaxed text-pran-forest/50">
-          {releaseErrors.length === 0 && differentReviewer ? "The draft passes the configured internal release checks. Publishing still identifies the method as not independently reviewed." : "This version cannot be published until the outstanding checks are completed."}
+          {releaseErrors.length === 0 && signed ? "The draft passes the configured internal release checks. Publishing still identifies the method as not independently reviewed." : "This version cannot be published until the outstanding checks are completed."}
         </p>
-        {canRecordReview && <ActionForm className="mt-4" endpoint="/api/admin/ledger/review" payload={{ ledgerId: ledger.id }} label="Record second-person review" pendingLabel="Recording…" />}
+        {canRecordReview && releaseErrors.length === 0 && <ActionForm className="mt-4" endpoint="/api/admin/ledger/review" payload={{ ledgerId: ledger.id }} label="Record owner sign-off" pendingLabel="Recording…" />}
       </Panel>
     </AdminPage>
   );

@@ -433,11 +433,11 @@ export async function reviewLedgerDraft(input: { ledgerId: string; reviewerId: s
   const { data, error } = await admin().from("ledger").select("*").eq("id", input.ledgerId).maybeSingle();
   if (error) fail(error.message);
   if (!data || !["draft", "in_review"].includes(data.status)) fail("Only an unpublished draft can be reviewed.");
-  if (data.prepared_by && data.prepared_by === input.reviewerId) fail("The preparer cannot review their own draft.");
+  if (data.checked_by) fail("This draft has already been signed.");
   const ledger = hydrate(await withChildren(data as Ledger));
   const errors = ledgerReviewErrors(ledger, input.reviewerName);
   if (errors.length) fail(errors.join(" "));
-  const { error: updateError } = await admin().from("ledger").update({ checked_by: input.reviewerId, status: "in_review" }).eq("id", input.ledgerId);
+  const { error: updateError } = await admin().from("ledger").update({ checked_by: input.reviewerId, status: "in_review" }).eq("id", input.ledgerId).in("status", ["draft", "in_review"]).is("checked_by", null).select("id").single();
   if (updateError) fail(updateError.message);
 }
 
@@ -445,11 +445,11 @@ export async function publishLedger(input: { ledgerId: string; staffId: string; 
   const { data, error } = await admin().from("ledger").select("*").eq("id", input.ledgerId).maybeSingle();
   if (error) fail(error.message);
   if (!data || !["draft", "in_review"].includes(data.status)) fail("Only a reviewed draft can be published.");
-  if (!data.checked_by || data.checked_by === data.prepared_by) fail("A different staff reviewer must sign off this draft.");
+  if (data.status !== "in_review" || data.checked_by !== input.staffId) fail("Record your owner sign-off first.");
   const ledger = hydrate(await withChildren(data as Ledger));
   const errors = ledgerReviewErrors(ledger);
   if (errors.length) fail(errors.join(" "));
-  const { error: updateError } = await admin().from("ledger").update({ status: "with_member" }).eq("id", input.ledgerId);
+  const { error: updateError } = await admin().from("ledger").update({ status: "with_member" }).eq("id", input.ledgerId).eq("status", "in_review").eq("checked_by", input.staffId).select("id").single();
   if (updateError) fail(updateError.message);
   await admin().from("timeline_event").insert({
     member_id: ledger.member_id, kind: "ledger",
